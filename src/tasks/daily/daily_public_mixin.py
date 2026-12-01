@@ -36,7 +36,7 @@ class DailyPublicMixin:
                     match=[re.compile("再次派[遣造]")], box=self.box.bottom, after_sleep=2, raise_if_not_found=False
                 )
             if self.config.get("自主循环"):
-                self.auto_loop()
+                return self.auto_loop()
 
     def _auto_loop_step_with_retry(
         self, step_num, match, need_confirm=False, box=None, time_out=5, after_sleep=2, **kwargs
@@ -97,14 +97,12 @@ class DailyPublicMixin:
         ):
             return
 
-        # 步骤 3: 点击"确认"，带重试
-        self._auto_loop_step_with_retry(
-            step_num=3,
-            match=["确认"],
-            box=self.box.center,
-            settle_time=2,
-            after_sleep=2,
-        )
+        # 启动时可能不出现确认弹窗。只在确实有弹窗时才进入确认重试。
+        confirm = re.compile(r"^\s*确\s*认\s*$")
+        if self.wait_ocr(match=confirm, box=self.box.center, time_out=3, raise_if_not_found=False) and not (
+            self._auto_loop_step_with_retry(step_num=3, match=confirm, box=self.box.center, after_sleep=2)
+        ):
+            return False
         # 步骤 4: 等待"循环结束"出现并点击（仅作为一次识别完成的角色，不需要重试）
         if not self.wait_click_ocr(
             match=re.compile("循环结束"), time_out=600, box=self.box.top, after_sleep=2, log=True
