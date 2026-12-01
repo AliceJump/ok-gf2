@@ -12,7 +12,7 @@ methods = [
     if isinstance(n, ast.FunctionDef)
     and n.name in ("_ensure_activity_panel", "_claim_activity_panel_rewards", "free_time_layer")
 ]
-ns = {"re": re}
+ns = {"re": re, "pop_ups": ["点击空白处关闭"]}
 exec(compile(ast.Module(body=methods, type_ignores=[]), str(source), "exec"), ns)
 ensure_panel = ns["_ensure_activity_panel"]
 claim_rewards = ns["_claim_activity_panel_rewards"]
@@ -62,6 +62,42 @@ class ActivityPanelRewardRegressionTest(unittest.TestCase):
         task.water_flowers.assert_not_called()
         self.assertEqual(2, task.do_food_flow.call_count)
         self.assertEqual(3, task.ensure_main.call_count)
+
+    def test_remembered_cultivation_tab_switches_before_claim(self):
+        task = Mock()
+        task.box_of_screen.side_effect = lambda *coords: coords
+        task.wait_ocr.side_effect = [False, True, True, True]
+        task.wait_click_ocr.side_effect = [True, True, False]
+        self.assertIs(claim_rewards(task), True)
+        tab, claim, _ = task.wait_click_ocr.call_args_list
+        self.assertTrue(tab.kwargs["match"].search("逸 趣 事 件"))
+        self.assertTrue(claim.kwargs["match"].fullmatch("-键领取"))
+        self.assertEqual(claim.kwargs["box"], (0.151, 0.735, 0.39, 0.83))
+        task.wait_pop_up.assert_called_once()
+
+    def test_wrong_page_or_failed_tab_switch_never_claims(self):
+        for switched in (True, False):
+            task = Mock()
+            task.wait_ocr.return_value = False
+            task.wait_click_ocr.return_value = switched
+            self.assertEqual(claim_rewards(task), "待核查")
+            task.wait_click_ocr.assert_called_once()
+            task.wait_pop_up.assert_not_called()
+
+    def test_missing_receipt_or_returned_page_is_uncertain(self):
+        for states in ([True, False], [True, True, False]):
+            task = Mock()
+            task.wait_ocr.side_effect = states
+            task.wait_click_ocr.return_value = True
+            self.assertEqual(claim_rewards(task), "待核查")
+            task.wait_click_ocr.assert_called_once()
+
+    def test_uncertain_reward_without_watering_is_reported(self):
+        task = Mock()
+        task.config = {"活动层浇花": False}
+        task.do_food_flow.return_value = True
+        task._claim_activity_panel_rewards.return_value = "待核查"
+        self.assertEqual(free_time_layer(task), "待核查")
 
     def test_missing_first_character_in_claim_button_is_accepted(self):
         """Verify missing first character in claim button is accepted."""
