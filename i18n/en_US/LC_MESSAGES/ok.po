@@ -429,3 +429,23 @@ msgstr "Local desktop"
 
 msgid "自动"
 msgstr "Auto"
+
+msgid "活动层喝水"
+msgstr "Drink on the activity deck"
+
+msgid "活动层吃饭"
+msgstr "Eat on the activity deck"
+
+msgid "指定菜品"
+msgstr "Preferred dish"
+
+msgid "独立控制喝水任务，关闭后跳过喝水"
+msgstr "Enable or skip the drinking task."
+
+msgid "独立控制吃饭任务，关闭后跳过吃饭"
+msgstr "Enable or skip the meal task."
+
+msgid "填写常规菜品完整名称，如九转大肠；留空使用默认菜品。自动翻找，未找到或未解锁则跳过吃饭"
+msgstr ""
+"Enter a regular dish name, or leave blank for the default. Skip the meal if "
+"the dish cannot be found or is locked."

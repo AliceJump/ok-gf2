@@ -162,13 +162,15 @@ class DailyActivityMixin:
         self.info_set("current_task", "free_time_layer")
         completed = True
         uncertain = False
-        for i in range(2):
+        for step in ("活动层喝水", "活动层吃饭"):
+            if not self.config.get(step, True):
+                continue
             if not self._enter_free_time_layer():
                 self.ensure_main(time_out=60)
                 completed = False
                 continue
             if self.is_free_layer(time_out=1):
-                if i == 0:
+                if step == "活动层喝水":
                     drink_result = self.do_food_flow(
                         enter_func=self.go_drink,
                         entry_match=re.compile("茶歇一刻"),
@@ -197,9 +199,11 @@ class DailyActivityMixin:
                         skip_end_match=["前往战役"],
                         need_extra_confirm=True,
                         need_again_test=True,
+                        select_dish=self.select_food if (self.config.get("指定菜品") or "").strip() else None,
                     )
                     if eat_result is not True:
-                        self.log_warning("吃饭流程未完成，请检查移动是否到位或界面是否已加载完成")
+                        if eat_result != "dish":
+                            self.log_warning("吃饭流程未完成，请检查移动是否到位或界面是否已加载完成")
                         completed = False
             else:
                 self.log_error("没检测到活动层页面")
@@ -448,6 +452,40 @@ class DailyActivityMixin:
         self.screenshot("drink_result_blocked")
         return False
 
+    def select_food(self):
+        dish = re.sub(r"\s+", "", self.config.get("指定菜品", "") or "")
+        if not dish:
+            return True
+        # 包含匹配：允许菜名前后混入图标字符，以及文字之间的空格。
+        dish_match = re.compile(r"\s*".join(re.escape(c) for c in dish))
+        grid = self.box_of_screen(0.20, 0.20, 0.56, 0.75)
+        detail = self.box_of_screen(0.58, 0.19, 0.72, 0.26)
+        self.scroll_relative(0.48, 0.45, 30)
+        self.sleep(1)
+        for page in range(12):
+            boxes = self.wait_ocr(match=dish_match, box=grid, time_out=2, raise_if_not_found=False, log=True)
+            if boxes:
+                card = boxes[0]
+                center_x = (card.x + card.width / 2) / self.width
+                name_bottom = (card.y + card.height) / self.height
+                status = self.box_of_screen(
+                    center_x - 0.033, name_bottom, center_x + 0.033, min(name_bottom + 0.04, 0.755)
+                )
+                if self.wait_ocr(match=re.compile("可解锁|未解锁"), box=status, time_out=1, raise_if_not_found=False):
+                    self.log_warning(f"指定菜品「{dish}」未解锁，跳过吃饭")
+                    return False
+                self.click(card, after_sleep=1)
+                if self.wait_ocr(match=dish_match, box=detail, time_out=3, raise_if_not_found=False, log=True):
+                    self.log_info(f"已选择菜品：{dish}")
+                    return True
+                self.log_warning(f"未确认选中菜品「{dish}」，跳过吃饭")
+                return False
+            if page < 11:
+                self.scroll_relative(0.48, 0.45, -3)
+                self.sleep(1)
+        self.log_warning(f"未找到指定菜品「{dish}」，跳过吃饭；请检查完整名称及是否已解锁")
+        return False
+
     def do_food_flow(
         self,
         *,
@@ -458,8 +496,9 @@ class DailyActivityMixin:
         skip_end_match,
         need_extra_confirm=False,
         need_again_test=False,
+        select_dish=None,
     ):
-        """返回 True 表示流程完成；失败时返回 'entry'、'button' 或 'confirm' 表示失败阶段。"""
+        """返回 True 表示流程完成；失败时返回 'entry'、'button'、'confirm' 或 'dish' 表示失败阶段。"""
         enter_func(after_sleep=1)
         times = 3 if main_btn == "制作" else 2 if need_again_test else 1
         entry_attempt = 0
@@ -506,6 +545,11 @@ class DailyActivityMixin:
                 self.click_with_key("alt", result)
             else:
                 return "entry"
+            if select_dish:
+                if not self.wait_ocr(match=main_btn, box=self.box.bottom_right, time_out=10, raise_if_not_found=False):
+                    return "button"
+                if not select_dish():
+                    return "dish"
             if self.wait_click_ocr(match=main_btn, box=self.box.bottom_right, time_out=10):
                 if need_extra_confirm:
                     # 同名菜品已生效时，“下一步”先弹出覆盖确认，尚未进入邀请页。
