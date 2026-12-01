@@ -27,6 +27,17 @@ class CookingTest(unittest.TestCase):
         task._read = Mock(return_value=[])
         return task
 
+    def test_cooking_is_manual_and_preserves_existing_task_numbers(self):
+        from src.config import config
+        from src.tasks.DailyTask import DailyTask
+
+        existing = ["DailyTask", "WeeklyTask", "ClearMapTask", "TestStartGame", "TestTask", "DiagnosisTask"]
+        registered = [cls for _, cls in config["onetime_tasks"]]
+        self.assertEqual(existing, registered[: len(existing)])
+        self.assertEqual(1, registered.count("CookingTask"))
+        self.assertNotIn("CookingTask", [cls for _, cls in config["trigger_tasks"]])
+        self.assertNotIn("自研菜品", [item[0] for item in DailyTask.build_task_plan(Mock())])
+
     def test_color_only_accepts_yellow_chef_tab(self):
         frame = np.zeros((1600, 2560, 3), dtype=np.uint8)
         frame[1200:, :500] = (60, 225, 250)  # unrelated yellow control

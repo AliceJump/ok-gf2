@@ -76,7 +76,6 @@ all potential risks.**
 ### One-time tasks
 
 - **Daily Task**: One-click daily routine operations
-- **Custom recipes**: Start at the stove or recipe list, enter an unlocked dish name and the number to make, and cook with the currently selected doll.
 - **Clear Map Task**: Auto clear map stages
 - **Pioneers Task**: Auto play pioneers mode
 - **Event Stamina Sweep**: Auto sweep event stages
@@ -85,6 +84,7 @@ all potential risks.**
 - **Commission**: Auto complete commission tasks
 - **Weekly Task**: Auto complete weekly tasks
 - **Diagnosis**: Simple wrapper around the built-in framework diagnosis task
+- **Custom recipes**: Start at the stove or recipe list, enter an unlocked dish name and the number to make, and cook with the currently selected doll.
 
 ### Trigger tasks (background loop detection)
 

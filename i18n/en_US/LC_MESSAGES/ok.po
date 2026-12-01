@@ -430,6 +430,14 @@ msgstr "Local desktop"
 msgid "自动"
 msgstr "Auto"
 
+msgid "指定菜品"
+msgstr "Preferred dish"
+
+msgid "填写常规菜品完整名称，如九转大肠；留空使用默认菜品。自动翻找，未找到或未解锁则跳过吃饭"
+msgstr ""
+"Enter a regular dish name, or leave blank for the default. Skip the meal if "
+"the dish cannot be found or is locked."
+
 msgid "自研菜品"
 msgstr "Custom recipes"
 
@@ -462,3 +470,28 @@ msgstr "Batches completed"
 
 msgid "当前步骤"
 msgstr "Current step"
+
+msgid "危区探遗免费商品"
+msgstr "Danger Zone Foray Free Items"
+
+msgid "进入危区探遗贸易站，逐页购买全部零价商品，数量选最大；不购买付费商品"
+msgstr ""
+"Scan the Danger Zone Foray trade station and buy the maximum stock of every "
+"zero-price item; skip paid items"
+
+msgid "危区探遗已购买种类"
+msgstr "Free trade items purchased"
+
+msgid "跳过活动层喝水"
+msgstr "Skip drinking on the activity deck"
+
+msgid "跳过活动层吃饭"
+msgstr "Skip meals on the activity deck"
+
+msgid "勾选后跳过喝水，默认按原流程喝水。"
+msgstr ""
+"Skip drinking when selected. By default the daily routine includes drinking."
+
+msgid "勾选后跳过吃饭，默认按原流程吃饭。"
+msgstr ""
+"Skip the meal when selected. By default the daily routine includes the meal."

@@ -70,7 +70,6 @@ An image-recognition-based automation tool for Girls' Frontline 2, with backgrou
 ### 一次性任务
 
 - **[日常任务](docs/日常任务.md)**：一键长草，完成每日例行的各项操作
-- **自研菜品**：从灶台旁或选菜页面开始，填写已解锁菜品的完整名称与制作次数，使用当前选中的人形循环烹调。
 - **[清图任务](docs/清图任务.md)**：自动清理地图关卡
 - **[兵棋推演](docs/兵棋推演.md)**：自动进行兵棋推演玩法
 - **活动体力扫荡**：自动扫荡活动关卡消耗体力
@@ -80,6 +79,7 @@ An image-recognition-based automation tool for Girls' Frontline 2, with backgrou
 - **[周常任务](docs/周常任务.md)**：自动完成每周例行任务
 - **[输入方式](docs/输入方式.md)**：RDP 会话里用 Interception 会话鼠标做真实点击，PostMessage 只作退路
 - **诊断**：框架内置诊断任务的简单封装
+- **自研菜品**：从灶台旁或选菜页面开始，填写已解锁菜品的完整名称与制作次数，使用当前选中的人形循环烹调。
 
 ### 触发任务（后台运行）
 
