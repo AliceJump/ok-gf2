@@ -429,3 +429,36 @@ msgstr "Local desktop"
 
 msgid "自动"
 msgstr "Auto"
+
+msgid "自研菜品"
+msgstr "Custom recipes"
+
+msgid "从灶台旁出现“美味烹调”提示处，或选择菜品页面开始；独立循环制作自研菜品"
+msgstr ""
+"Start at the stove prompt or recipe list to cook repeated batches of a "
+"custom dish."
+
+msgid "菜品名称"
+msgstr "Dish name"
+
+msgid "循环次数"
+msgstr "Number to cook"
+
+msgid "椒香紫薯包"
+msgstr "椒香紫薯包"
+
+msgid "填写已解锁自研菜品的完整名称，每轮均核对菜名"
+msgstr ""
+"Enter the full in-game name of an unlocked custom recipe. Each batch is "
+"checked against this name."
+
+msgid "成功制作次数（正整数）；使用当前默认选中的人形，失败或材料不足即停止"
+msgstr ""
+"Number of successful batches to make with the selected doll. Stops if "
+"cooking fails or ingredients run out."
+
+msgid "已完成次数"
+msgstr "Batches completed"
+
+msgid "当前步骤"
+msgstr "Current step"
