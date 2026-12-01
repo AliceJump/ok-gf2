@@ -162,15 +162,15 @@ class DailyActivityMixin:
         self.info_set("current_task", "free_time_layer")
         completed = True
         uncertain = False
-        for step in ("活动层喝水", "活动层吃饭"):
-            if not self.config.get(step, True):
+        for skip_option in ("跳过活动层喝水", "跳过活动层吃饭"):
+            if self.config.get(skip_option, False):
                 continue
             if not self._enter_free_time_layer():
                 self.ensure_main(time_out=60)
                 completed = False
                 continue
             if self.is_free_layer(time_out=1):
-                if step == "活动层喝水":
+                if skip_option == "跳过活动层喝水":
                     drink_result = self.do_food_flow(
                         enter_func=self.go_drink,
                         entry_match=re.compile("茶歇一刻"),
@@ -545,12 +545,12 @@ class DailyActivityMixin:
                 self.click_with_key("alt", result)
             else:
                 return "entry"
-            if select_dish:
-                if not self.wait_ocr(match=main_btn, box=self.box.bottom_right, time_out=10, raise_if_not_found=False):
-                    return "button"
-                if not select_dish():
-                    return "dish"
-            if self.wait_click_ocr(match=main_btn, box=self.box.bottom_right, time_out=10):
+            recipe_ready = select_dish is None or self.wait_ocr(
+                match=main_btn, box=self.box.bottom_right, time_out=10, raise_if_not_found=False
+            )
+            if recipe_ready and select_dish is not None and not select_dish():
+                return "dish"
+            if recipe_ready and self.wait_click_ocr(match=main_btn, box=self.box.bottom_right, time_out=10):
                 if need_extra_confirm:
                     # 同名菜品已生效时，“下一步”先弹出覆盖确认，尚未进入邀请页。
                     # 只处理带菜品覆盖文案的中央弹窗，避免误点其他“确认”。

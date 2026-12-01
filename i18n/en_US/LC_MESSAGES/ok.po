@@ -430,22 +430,68 @@ msgstr "Local desktop"
 msgid "自动"
 msgstr "Auto"
 
-msgid "活动层喝水"
-msgstr "Drink on the activity deck"
-
-msgid "活动层吃饭"
-msgstr "Eat on the activity deck"
-
 msgid "指定菜品"
 msgstr "Preferred dish"
-
-msgid "独立控制喝水任务，关闭后跳过喝水"
-msgstr "Enable or skip the drinking task."
-
-msgid "独立控制吃饭任务，关闭后跳过吃饭"
-msgstr "Enable or skip the meal task."
 
 msgid "填写常规菜品完整名称，如九转大肠；留空使用默认菜品。自动翻找，未找到或未解锁则跳过吃饭"
 msgstr ""
 "Enter a regular dish name, or leave blank for the default. Skip the meal if "
 "the dish cannot be found or is locked."
+
+msgid "自研菜品"
+msgstr "Custom recipes"
+
+msgid "从灶台旁出现“美味烹调”提示处，或选择菜品页面开始；独立循环制作自研菜品"
+msgstr ""
+"Start at the stove prompt or recipe list to cook repeated batches of a "
+"custom dish."
+
+msgid "菜品名称"
+msgstr "Dish name"
+
+msgid "循环次数"
+msgstr "Number to cook"
+
+msgid "椒香紫薯包"
+msgstr "椒香紫薯包"
+
+msgid "填写已解锁自研菜品的完整名称，每轮均核对菜名"
+msgstr ""
+"Enter the full in-game name of an unlocked custom recipe. Each batch is "
+"checked against this name."
+
+msgid "成功制作次数（正整数）；使用当前默认选中的人形，失败或材料不足即停止"
+msgstr ""
+"Number of successful batches to make with the selected doll. Stops if "
+"cooking fails or ingredients run out."
+
+msgid "已完成次数"
+msgstr "Batches completed"
+
+msgid "当前步骤"
+msgstr "Current step"
+
+msgid "危区探遗免费商品"
+msgstr "Danger Zone Foray Free Items"
+
+msgid "进入危区探遗贸易站，逐页购买全部零价商品，数量选最大；不购买付费商品"
+msgstr ""
+"Scan the Danger Zone Foray trade station and buy the maximum stock of every "
+"zero-price item; skip paid items"
+
+msgid "危区探遗已购买种类"
+msgstr "Free trade items purchased"
+
+msgid "跳过活动层喝水"
+msgstr "Skip drinking on the activity deck"
+
+msgid "跳过活动层吃饭"
+msgstr "Skip meals on the activity deck"
+
+msgid "勾选后跳过喝水，默认按原流程喝水。"
+msgstr ""
+"Skip drinking when selected. By default the daily routine includes drinking."
+
+msgid "勾选后跳过吃饭，默认按原流程吃饭。"
+msgstr ""
+"Skip the meal when selected. By default the daily routine includes the meal."
