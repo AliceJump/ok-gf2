@@ -17,6 +17,7 @@ from src.tasks.daily.daily_public_mixin import DailyPublicMixin
 from src.tasks.daily.daily_reward_mixin import DailyRewardMixin
 from src.tasks.daily_summary import create_task_summary_report, open_local_path_with_default_app
 from src.tasks.DailyTaskRunner import DailyTaskRunner
+from src.tasks.extraction_shop import ExtractionShopMixin
 
 
 class DailyTask(
@@ -26,6 +27,7 @@ class DailyTask(
     DailyActivityMixin,
     DailyPublicMixin,
     DailyBattleMixin,
+    ExtractionShopMixin,
     CommunityMixin,
     BaseGfTask,
 ):
@@ -89,6 +91,7 @@ class DailyTask(
                 "公共区/调度室": "自动完成公共区委托的派遣与领取",
                 "自主循环": ("开启后公共区将启动游戏内自主循环模式\n同时跳过：体力本、自动刷体力、刷钱本、竞技场"),
                 "购买免费礼包": "自动购买商城中的免费礼包",
+                "危区探遗免费商品": "进入危区探遗贸易站，逐页购买全部零价商品，数量选最大；不购买付费商品",
                 "商店心愿单购买": ("自动在各商店（家具/班组/调度/讯段/心智/人形堆栈）中\n一键购买心愿单商品"),
                 "尘烟": "需开启班组项",
                 "领任务": "自动领取委托中的每日任务奖励",
@@ -118,6 +121,7 @@ class DailyTask(
                 "公共区/调度室": True,
                 "自主循环": False,
                 "购买免费礼包": True,
+                "危区探遗免费商品": True,
                 "商店心愿单购买": True,
                 "自动刷体力": True,
                 "刷钱本": False,
@@ -186,6 +190,7 @@ class DailyTask(
             ("活动层", self.free_time_layer),
             ("公共区/调度室", self.gongongqu),
             ("购买免费礼包", self.shopping),
+            ("危区探遗免费商品", self.extraction_shop),
             ("自动刷体力", self.battle),
             ("竞技场", self.arena),
             ("班组", self.guild),

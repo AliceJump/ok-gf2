@@ -101,6 +101,30 @@ def _foreground(hwnd):
                 logger.warning("断开临时窗口输入队列失败", exc_info=True)
 
 
+def run_in_foreground(hwnd, operation):
+    """一整轮操作共用前台；完成、异常或停止后才恢复原窗口。"""
+    if not win32gui.IsWindow(hwnd):
+        raise RuntimeError("游戏窗口无效")
+    previous_window = win32gui.GetForegroundWindow()
+    wait_for_mouse_release()
+    was_minimized = win32gui.IsIconic(hwnd)
+    try:
+        if was_minimized:
+            win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
+        _foreground(hwnd)
+        return operation()
+    finally:
+        # 用户自行切换窗口时，不把焦点或鼠标抢回去。
+        if win32gui.GetForegroundWindow() == hwnd:
+            try:
+                if was_minimized:
+                    win32gui.ShowWindow(hwnd, win32con.SW_MINIMIZE)
+                if previous_window != hwnd and previous_window and win32gui.IsWindow(previous_window):
+                    _foreground(previous_window)
+            except Exception:
+                logger.warning("贸易站结束后恢复窗口失败", exc_info=True)
+
+
 def scroll_in_foreground(hwnd, x, y, scroll_amount):
     if not scroll_amount:
         return
