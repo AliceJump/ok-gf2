@@ -788,9 +788,26 @@ class ExtractionShopTest(unittest.TestCase):
         task.default_config = {}
         task.config_description = {}
         task._init_default_config()
-        self.assertIs(task.default_config["危区探遗免费商品"], True)
+        self.assertIs(task.default_config["危区探遗免费商品"], False)
         self.assertIn("危区探遗免费商品", [item[0] for item in task.build_task_plan()])
-        self.assertIn(["src.tasks.ExtractionShopTask", "ExtractionShopTask"], config["onetime_tasks"])
+        old_order = ["DailyTask", "WeeklyTask", "ClearMapTask", "TestStartGame", "TestTask", "DiagnosisTask"]
+        registered = [cls for _, cls in config["onetime_tasks"]]
+        self.assertEqual(old_order, registered[: len(old_order)])
+        self.assertEqual(1, registered.count("ExtractionShopTask"))
+        self.assertNotIn("ExtractionShopTask", [cls for _, cls in config["trigger_tasks"]])
+
+    def test_daily_runs_shop_only_after_opt_in(self):
+        from src.tasks.DailyTaskRunner import DailyTaskRunner
+
+        key = "危区探遗免费商品"
+        for settings, expected_calls in (({}, 0), ({key: False}, 0), ({key: True}, 1)):
+            with self.subTest(settings=settings):
+                task = Mock()
+                task.config = settings
+                shop = Mock(return_value=True)
+                runner = DailyTaskRunner(task, [(key, shop)])
+                runner.execute_task(key, shop)
+                self.assertEqual(expected_calls, shop.call_count)
 
 
 if __name__ == "__main__":

@@ -69,7 +69,6 @@ config = {
     "my_app": ["src.globals", "Globals"],  # 可选. 全局单例对象, 可以存放加载的模型, 使用og.my_app调用
     "onetime_tasks": [  # 用户点击触发的任务
         ["src.tasks.DailyTask", "DailyTask"],
-        ["src.tasks.ExtractionShopTask", "ExtractionShopTask"],
         ["src.tasks.WeeklyTask", "WeeklyTask"],
         ["src.tasks.ClearMapTask", "ClearMapTask"],
         ["src.tasks.TestStartGame", "TestStartGame"],
@@ -85,6 +84,9 @@ config = {
         ["src.gui.ImportantNoticesTab", "ImportantNoticesTab"],
     ],
 }
+
+# 追加独立任务，保留已有任务的命令行序号。
+config["onetime_tasks"].append(["src.tasks.ExtractionShopTask", "ExtractionShopTask"])
 
 from src.patches.input_safety_patch import install_input_safety_patch  # noqa: E402
 

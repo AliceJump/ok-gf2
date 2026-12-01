@@ -121,7 +121,7 @@ class DailyTask(
                 "公共区/调度室": True,
                 "自主循环": False,
                 "购买免费礼包": True,
-                "危区探遗免费商品": True,
+                "危区探遗免费商品": False,
                 "商店心愿单购买": True,
                 "自动刷体力": True,
                 "刷钱本": False,
