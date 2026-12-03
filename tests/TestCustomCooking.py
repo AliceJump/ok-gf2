@@ -5,6 +5,7 @@ from unittest.mock import Mock, patch
 
 import numpy as np
 
+from src.patches import ocr_text_fix_patch
 from src.tasks import CookingTask as cooking
 from src.tasks.CookingTask import CookingTask
 
@@ -26,6 +27,7 @@ class CookingTest(unittest.TestCase):
         for name in ("info_set", "log_info", "click", "sleep", "send_key", "next_frame", "scroll_relative"):
             setattr(task, name, Mock())
         task.ocr.return_value = []
+        task.fix_match_regex.side_effect = ocr_text_fix_patch._apply_confusion_to_match
         task.find_boxes.side_effect = lambda boxes, match, **kw: [b for b in boxes if match.search(b.name)]
         task.is_free_layer.return_value = False
         task._read = Mock(return_value=[])
@@ -127,6 +129,23 @@ class CookingTest(unittest.TestCase):
         task._confirm_cooking_result = Mock()
         task._finish_cooking("椒香紫薯包")
         task.click.assert_called_once_with(button, after_sleep=0.5)
+        task._confirm_cooking_result.assert_called_once()
+
+    def test_dialog_uses_configured_ocr_variants_for_buttons_and_reward_title(self):
+        task = self.task()
+        reward_button = SimpleNamespace(name="确 人", x=1)
+        invite_button = SimpleNamespace(name="确 人", x=2)
+        cancel = SimpleNamespace(name="取 肖")
+        task.ocr.side_effect = [
+            [SimpleNamespace(name="獲得道具"), cancel, reward_button],
+            [cancel, invite_button],
+        ]
+        task._read.side_effect = [[], [], [], [], [], [], [], [object()], [object()]]
+        task._confirm_cooking_result = Mock()
+        fixes = ocr_text_fix_patch._build_char_confusion({"确人": "确认", "取肖": "取消", "獲得道具": "获得道具"})
+        with patch.dict(ocr_text_fix_patch._CHAR_CONFUSION, fixes, clear=True):
+            task._finish_cooking("椒香紫薯包")
+        task.click.assert_called_once_with(invite_button, after_sleep=0.5)
         task._confirm_cooking_result.assert_called_once()
 
     def test_missed_reward_title_does_not_consume_stove_movement(self):

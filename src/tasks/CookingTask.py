@@ -91,6 +91,9 @@ class CookingTask(BaseGfTask):
     def _finish_cooking(self, dish):
         # Both skip controls can appear late or remain disabled briefly. Only a
         # verified reward screen ends this wait; clicking skip is not success.
+        confirm_match = self.fix_match_regex(name_pattern("确认"))
+        reward_match = self.fix_match_regex(name_pattern("获得道具"))
+        dialog_match = self.fix_match_regex(re.compile(r"^\s*取\s*消\s*$|是否.{0,12}(?:跳过|邀请)"))
         deadline = time.monotonic() + 180
         while time.monotonic() < deadline:
             self.next_frame()
@@ -109,12 +112,12 @@ class CookingTask(BaseGfTask):
                 # dialog context and button on the same frame before clicking.
                 dialog = self.ocr(frame=self.next_frame(), box=self.box_of_screen(0.15, 0.10, 0.90, 0.90))
                 confirm = self.find_boxes(
-                    dialog, match=name_pattern("确认"), boundary=self.box_of_screen(0.35, 0.45, 0.85, 0.85)
+                    dialog, match=confirm_match, boundary=self.box_of_screen(0.35, 0.45, 0.85, 0.85)
                 )
                 if (
                     confirm
-                    and not self.find_boxes(dialog, match=name_pattern("获得道具"))
-                    and self.find_boxes(dialog, match=re.compile(r"^\s*取\s*消\s*$|是否.{0,12}(?:跳过|邀请)"))
+                    and not self.find_boxes(dialog, match=reward_match)
+                    and self.find_boxes(dialog, match=dialog_match)
                 ):
                     self.click(confirm[0], after_sleep=0.5)
             self.sleep(0.5)
