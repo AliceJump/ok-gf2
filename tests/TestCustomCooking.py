@@ -1,5 +1,6 @@
 import time
 import unittest
+from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import numpy as np
@@ -24,6 +25,9 @@ class CookingTest(unittest.TestCase):
         task.config = {"菜品名称": "椒香紫薯包", "循环次数": 2}
         for name in ("info_set", "log_info", "click", "sleep", "send_key", "next_frame", "scroll_relative"):
             setattr(task, name, Mock())
+        task.ocr.return_value = []
+        task.find_boxes.side_effect = lambda boxes, match, **kw: [b for b in boxes if match.search(b.name)]
+        task.is_free_layer.return_value = False
         task._read = Mock(return_value=[])
         return task
 
@@ -94,7 +98,6 @@ class CookingTest(unittest.TestCase):
             [],
             [],
             [],
-            [],
             [skip],
             [],
             [object()],
@@ -106,6 +109,35 @@ class CookingTest(unittest.TestCase):
         ]
         task._finish_cooking("椒香紫薯包")
         self.assertEqual([call.args[0] for call in task.click.call_args_list], [animation, skip, confirm])
+
+    def test_reward_appearing_during_skip_wait_cannot_bypass_dish_check(self):
+        task = self.task()
+        # First poll sees animation, then the dialog frame already shows a reward.
+        task._read.side_effect = [[], [], [], [], [object()], []]
+        task.ocr.return_value = [SimpleNamespace(name=t) for t in ("获得道具", "确认", "取消")]
+        with self.assertRaisesRegex(RuntimeError, "菜名不符"):
+            task._finish_cooking("椒香紫薯包")
+        task.click.assert_not_called()
+
+    def test_invitation_confirmation_requires_dialog_context(self):
+        task = self.task()
+        button = SimpleNamespace(name="确认")
+        task.ocr.side_effect = [[button], [SimpleNamespace(name="取消"), button]]
+        task._read.side_effect = [[], [], [], [], [], [], [], [object()], [object()]]
+        task._confirm_cooking_result = Mock()
+        task._finish_cooking("椒香紫薯包")
+        task.click.assert_called_once_with(button, after_sleep=0.5)
+        task._confirm_cooking_result.assert_called_once()
+
+    def test_missed_reward_title_does_not_consume_stove_movement(self):
+        task = self.task()
+        events = []
+        task.click.side_effect = lambda *args, **kwargs: events.append("confirm")
+        task.send_key.side_effect = lambda *args, **kwargs: events.append("move")
+        task._read.side_effect = [[], [], [object()], [object()], [], [], [], [object()]]
+        task.is_free_layer.side_effect = [False, True]
+        task._confirm_cooking_result()
+        self.assertEqual(events, ["confirm", "move"])
 
     def test_missing_return_does_not_succeed(self):
         task = self.task()
@@ -136,6 +168,7 @@ class CookingTest(unittest.TestCase):
     def test_approaches_stove_once_after_reward_closes(self):
         task = self.task()
         events = []
+        task.is_free_layer.return_value = True
         task.click.side_effect = lambda *a, **kw: events.append("confirm")
         task.send_key.side_effect = lambda *a, **kw: events.append("move")
         # First confirm is ignored; after the second one, the label takes two

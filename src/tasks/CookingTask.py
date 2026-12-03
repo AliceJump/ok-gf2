@@ -105,9 +105,17 @@ class CookingTask(BaseGfTask):
             if skip:
                 self.click(skip[0], after_sleep=0.5)
             else:
-                # Some recipes display an extra invitation/skip confirmation.
-                confirm = self._read(name_pattern("确认"), (0.35, 0.45, 0.85, 0.85), 1)
-                if confirm:
+                # The reward may have appeared while waiting for Skip. Identify both
+                # dialog context and button on the same frame before clicking.
+                dialog = self.ocr(frame=self.next_frame(), box=self.box_of_screen(0.15, 0.10, 0.90, 0.90))
+                confirm = self.find_boxes(
+                    dialog, match=name_pattern("确认"), boundary=self.box_of_screen(0.35, 0.45, 0.85, 0.85)
+                )
+                if (
+                    confirm
+                    and not self.find_boxes(dialog, match=name_pattern("获得道具"))
+                    and self.find_boxes(dialog, match=re.compile(r"^\s*取\s*消\s*$|是否.{0,12}(?:跳过|邀请)"))
+                ):
                     self.click(confirm[0], after_sleep=0.5)
             self.sleep(0.5)
         raise RuntimeError("等待烹调结果超时（180秒），已停止，未计入完成次数")
@@ -126,11 +134,11 @@ class CookingTask(BaseGfTask):
             else:
                 # Closing the reward can leave the character just outside the
                 # stove's interaction range. Move once, not on every OCR retry.
-                if not approached_stove:
-                    self.send_key("w", down_time=0.1, after_sleep=0.5)
-                    approached_stove = True
                 if self._read(re.compile("美味烹调"), (0.35, 0.25, 0.98, 0.88), 2):
                     return
+                if not approached_stove and self.is_free_layer(time_out=1):
+                    self.send_key("w", down_time=0.1, after_sleep=0.5)
+                    approached_stove = True
             self.sleep(0.5)
         raise RuntimeError("未确认返回灶台（结果页确认重试30秒），已停止，未计入完成次数")
 
