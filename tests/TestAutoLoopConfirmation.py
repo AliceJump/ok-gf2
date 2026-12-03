@@ -22,7 +22,10 @@ class AutoLoopTest(unittest.TestCase):
 
     def test_present_confirmation_is_handled_before_waiting(self):
         task = self.make_task(confirm=True)
+        # A slow dialog can first render four seconds after the start button.
+        task.wait_ocr.side_effect = lambda **kwargs: kwargs["time_out"] >= 4
         self.assertIs(DailyPublicMixin.auto_loop(task), True)
+        self.assertEqual(5, task.wait_ocr.call_args.kwargs["time_out"])
         self.assertEqual([1, 2, 3, 5], [c.kwargs["step_num"] for c in task._auto_loop_step_with_retry.call_args_list])
         task.wait_click_ocr.assert_called_once()
 

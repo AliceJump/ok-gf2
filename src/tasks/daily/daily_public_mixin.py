@@ -100,7 +100,7 @@ class DailyPublicMixin:
             return False
 
         # 启动时可能不出现确认弹窗。只在确实有弹窗时才进入确认重试。
-        if self.wait_ocr(match=AUTO_LOOP_CONFIRM, box=self.box.center, time_out=3, raise_if_not_found=False) and not (
+        if self.wait_ocr(match=AUTO_LOOP_CONFIRM, box=self.box.center, time_out=5, raise_if_not_found=False) and not (
             self._auto_loop_step_with_retry(step_num=3, match=AUTO_LOOP_CONFIRM, box=self.box.center, after_sleep=2)
         ):
             return False
