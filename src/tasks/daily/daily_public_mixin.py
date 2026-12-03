@@ -3,6 +3,8 @@
 import re
 import time
 
+AUTO_LOOP_CONFIRM = re.compile(r"^\s*确\s*认\s*$")
+
 
 class DailyPublicMixin:
     def gongongqu(self):
@@ -66,7 +68,7 @@ class DailyPublicMixin:
                 if not self.ocr(box=box, match=match):
                     self.sleep(after_sleep)
                     return result
-                if need_confirm and self.ocr(box=self.box.center, match="确认"):
+                if need_confirm and self.ocr(box=self.box.center, match=AUTO_LOOP_CONFIRM):
                     return result
 
                 self.sleep(0.3)
@@ -84,7 +86,7 @@ class DailyPublicMixin:
             time_out=5,
             after_sleep=2,
         ):
-            return
+            return False
 
         # 步骤 2: 点击"开始循环"，带重试
         if not self._auto_loop_step_with_retry(
@@ -95,12 +97,11 @@ class DailyPublicMixin:
             time_out=5,
             after_sleep=2,
         ):
-            return
+            return False
 
         # 启动时可能不出现确认弹窗。只在确实有弹窗时才进入确认重试。
-        confirm = re.compile(r"^\s*确\s*认\s*$")
-        if self.wait_ocr(match=confirm, box=self.box.center, time_out=3, raise_if_not_found=False) and not (
-            self._auto_loop_step_with_retry(step_num=3, match=confirm, box=self.box.center, after_sleep=2)
+        if self.wait_ocr(match=AUTO_LOOP_CONFIRM, box=self.box.center, time_out=3, raise_if_not_found=False) and not (
+            self._auto_loop_step_with_retry(step_num=3, match=AUTO_LOOP_CONFIRM, box=self.box.center, after_sleep=2)
         ):
             return False
         # 步骤 4: 等待"循环结束"出现并点击（仅作为一次识别完成的角色，不需要重试）
@@ -108,13 +109,14 @@ class DailyPublicMixin:
             match=re.compile("循环结束"), time_out=600, box=self.box.top, after_sleep=2, log=True
         ):
             self.log_info("自主循环步骤4未完成，退出循环", notify=True)
-            return
+            return False
 
         # 步骤 5: 点击"确认"，带重试
-        if not self._auto_loop_step_with_retry(
-            step_num=5, match=["确认"], settle_time=2, after_sleep=2, box=self.box.bottom
-        ):
-            return
+        return bool(
+            self._auto_loop_step_with_retry(
+                step_num=5, match=["确认"], settle_time=2, after_sleep=2, box=self.box.bottom
+            )
+        )
 
     def _shop_category_content(self):
         """用连续两帧稳定商品文字确认列表，排除详情、奖励及加载画面。"""
