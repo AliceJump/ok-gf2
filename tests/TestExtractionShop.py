@@ -3,6 +3,7 @@
 import json
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -731,6 +732,18 @@ class ExtractionShopTest(unittest.TestCase):
                 self.assertIsNotNone(found)
                 self.assertLess(abs(found[0] - x - scaled.shape[1] / 2), 5)
         self.assertIsNone(cart_position(np.zeros((HEIGHT, WIDTH, 3), dtype=np.uint8)))
+
+    def test_cart_template_is_decoded_once_from_a_unicode_path(self):
+        from src.tasks.extraction_shop import CART_TEMPLATE_PATH, _load_cart_template
+
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "购物车.png"
+            path.write_bytes(CART_TEMPLATE_PATH.read_bytes())
+            with patch.object(cv2, "imdecode", wraps=cv2.imdecode) as decode:
+                template = _load_cart_template(path)
+                self.assertIsNotNone(template)
+                self.assertIs(template, _load_cart_template(path))
+                self.assertEqual(decode.call_count, 1)
 
     def test_cart_near_left_edge_in_observed_16_10_lobby(self):
         path = Path(__file__).resolve().parent / "fixtures/extraction_shop/lobby-left-panel-2560x1600.png"

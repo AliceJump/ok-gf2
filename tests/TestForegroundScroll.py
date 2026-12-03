@@ -74,6 +74,7 @@ class ForegroundScrollTest(unittest.TestCase):
             for _ in range(4):
                 self.scroll()
                 self.assertEqual(self.focus, 10)
+            self.api.SetCursorPos((350, 460))  # last shop click after scrolling
             return "complete"
 
         self.assertEqual("complete", self.module.run_in_foreground(10, shop))
@@ -83,6 +84,7 @@ class ForegroundScrollTest(unittest.TestCase):
     def test_whole_shop_error_restores_window(self):
         def stop():
             self.scroll()
+            self.api.SetCursorPos((350, 460))
             raise RuntimeError("task stopped")
 
         with self.assertRaisesRegex(RuntimeError, "task stopped"):
@@ -96,6 +98,14 @@ class ForegroundScrollTest(unittest.TestCase):
 
         self.module.run_in_foreground(10, user_switch)
         self.assertEqual((self.focus, self.cursor), (30, (500, 400)))
+
+    def test_shop_leaves_mouse_alone_during_user_drag(self):
+        def user_drag():
+            self.cursor = (500, 400)
+            self.api.GetAsyncKeyState.return_value = 0x8000
+
+        self.module.run_in_foreground(10, user_drag)
+        self.assertEqual(self.cursor, (500, 400))
 
     def test_whole_shop_does_not_run_when_activation_fails(self):
         self.gui.SetForegroundWindow.side_effect = OSError("denied")

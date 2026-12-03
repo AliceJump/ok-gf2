@@ -1,11 +1,14 @@
 """危区探遗贸易站：只接受明确的零价证据，缺少证据时停止购买。"""
 
 import re
+from functools import lru_cache
 from itertools import pairwise
 from pathlib import Path
 
 import cv2
 import numpy as np
+
+CART_TEMPLATE_PATH = Path(__file__).resolve().parents[2] / "assets/extraction_shop_cart.png"
 
 
 def compact(text):
@@ -247,10 +250,21 @@ def yellow_mask(frame):
     return cv2.inRange(cv2.cvtColor(frame, cv2.COLOR_BGR2HSV), (20, 100, 130), (40, 255, 255))
 
 
+@lru_cache(maxsize=1)
+def _load_cart_template(path):
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return None
+    if data:
+        return cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_GRAYSCALE)
+    return None
+
+
 def cart_position(frame):
     """用用户演示的黄色购物车作模板，避免把支援、兑换或开始探索当成商店。"""
     height, width = frame.shape[:2]
-    template = cv2.imread(str(Path(__file__).resolve().parents[2] / "assets/extraction_shop_cart.png"), 0)
+    template = _load_cart_template(CART_TEMPLATE_PATH)
     if template is None:
         return None
     # 16:10 大厅的购物车紧贴左边缘，按屏宽裁边会截断图标。
