@@ -82,6 +82,7 @@ class ActivityPanelRewardRegressionTest(unittest.TestCase):
             task.wait_click_ocr.return_value = switched
             self.assertEqual(claim_rewards(task), "待核查")
             task.wait_click_ocr.assert_called_once()
+            task.info_set.assert_called_with("逸趣导算奖励", "待核查：未确认逸趣事件进度页")
             task.wait_pop_up.assert_not_called()
 
     def test_missing_receipt_or_returned_page_is_uncertain(self):

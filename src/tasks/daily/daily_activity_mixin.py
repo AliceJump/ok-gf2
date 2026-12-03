@@ -265,6 +265,7 @@ class DailyActivityMixin:
     def _claim_activity_panel_rewards(self):
         """领取逸趣导算进度奖励，并关闭每次领取后的通用奖励弹层。"""
         if not self._dismiss_activity_progress_dialog():
+            self.info_set("逸趣导算奖励", "待核查：奖励清单未关闭")
             return "待核查"
         progress_match = re.compile(r"逸\s*趣\s*导\s*算\s*进\s*度")
         progress_box = self.box_of_screen(0.15, 0.25, 0.39, 0.39)
@@ -281,6 +282,7 @@ class DailyActivityMixin:
                 raise_if_not_found=False,
             )
             if not switched or not on_progress_page(4):
+                self.info_set("逸趣导算奖励", "待核查：未确认逸趣事件进度页")
                 self.log_warning("未确认逸趣事件进度页，跳过领奖")
                 return "待核查"
         claim_match = re.compile(r"^\s*(?:[一-]\s*)?键\s*领\s*取\s*$")
@@ -297,10 +299,12 @@ class DailyActivityMixin:
             ):
                 break
             if not self.wait_ocr(match=pop_ups, box=self.box.bottom, time_out=4, raise_if_not_found=False):
+                self.info_set("逸趣导算奖励", "待核查：未确认逸趣领奖弹窗")
                 self.log_warning("未确认逸趣领奖弹窗")
                 return "待核查"
             self.wait_pop_up(time_out=6, count=1)
             if not on_progress_page(4):
+                self.info_set("逸趣导算奖励", "待核查：领取后未确认回到逸趣进度页")
                 self.log_warning("领取后未确认回到逸趣进度页")
                 return "待核查"
             claimed = True
@@ -335,17 +339,21 @@ class DailyActivityMixin:
             self.info_set("浇灌", "待核查：进度窗口未关闭")
             return "待核查"
         watering_match = re.compile(r"浇\s*灌")
-        # F2 可能直接选中栽培页；优先识别内容，避免依赖选中页签的黑字。
-        on_watering_page = self.wait_ocr(match=watering_match, box=self.box.right, time_out=2, raise_if_not_found=False)
+        on_watering_page = False
         on_overview = False
-        if not on_watering_page:
-            on_overview = self.wait_ocr(
-                match=re.compile(r"栽\s*培\s*天\s*数|生\s*长\s*阶\s*段"),
-                box=self.box_of_screen(0.36, 0.43, 0.85, 0.59),
-                time_out=2,
-                raise_if_not_found=False,
-                log=True,
+        # 领奖已确认时就在逸趣页。只有页签未确认时才需检查原地是否已是栽培页。
+        if rewards_uncertain:
+            on_watering_page = self.wait_ocr(
+                match=watering_match, box=self.box.right, time_out=2, raise_if_not_found=False
             )
+            if not on_watering_page:
+                on_overview = self.wait_ocr(
+                    match=re.compile(r"栽\s*培\s*天\s*数|生\s*长\s*阶\s*段"),
+                    box=self.box_of_screen(0.36, 0.43, 0.85, 0.59),
+                    time_out=2,
+                    raise_if_not_found=False,
+                    log=True,
+                )
         if on_overview:
             self.log_info("F2 已打开栽培概览，直接前往浇灌")
         if not on_watering_page and not on_overview:
