@@ -287,6 +287,28 @@ msgstr ""
 msgid "待核查"
 msgstr "Needs verification"
 
+msgid "指定菜品"
+msgstr "Preferred dish"
+
+msgid "填写常规菜品完整名称，如九转大肠；留空使用默认菜品。自动翻找，未找到或未解锁则跳过吃饭"
+msgstr ""
+"Enter a regular dish name, or leave blank for the default. Skip the meal if "
+"the dish cannot be found or is locked."
+
+msgid "跳过活动层喝水"
+msgstr "Skip drinking on the activity deck"
+
+msgid "跳过活动层吃饭"
+msgstr "Skip meals on the activity deck"
+
+msgid "勾选后跳过喝水，默认按原流程喝水。"
+msgstr ""
+"Skip drinking when selected. By default the daily routine includes drinking."
+
+msgid "勾选后跳过吃饭，默认按原流程吃饭。"
+msgstr ""
+"Skip the meal when selected. By default the daily routine includes the meal."
+
 msgid "待核查任务:"
 msgstr "Tasks needing verification:"
 
