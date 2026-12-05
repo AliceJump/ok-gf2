@@ -79,6 +79,7 @@ An image-recognition-based automation tool for Girls' Frontline 2, with backgrou
 - **[周常任务](docs/周常任务.md)**：自动完成每周例行任务
 - **[输入方式](docs/输入方式.md)**：RDP 会话里用 Interception 会话鼠标做真实点击，PostMessage 只作退路
 - **诊断**：框架内置诊断任务的简单封装
+- **自研菜品**：从灶台旁或选菜页面开始，填写已解锁菜品的完整名称与制作次数，使用当前选中的人形循环烹调。
 
 ### 触发任务（后台运行）
 
