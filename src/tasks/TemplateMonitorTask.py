@@ -15,6 +15,7 @@ class TemplateMonitorTask(BaseGfTask, TriggerTask):
         self.name = "模板监控"
         self.description = "持续检测指定模板，支持HSV帧处理器和反转"
         self.trigger_interval = 0.5
+        self.visible = self.debug
 
         feature_options = [member.value for member in fL]
         hsv_options = [member.name for member in hR]
