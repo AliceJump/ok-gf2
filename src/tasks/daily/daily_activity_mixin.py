@@ -9,6 +9,7 @@ from src.tasks.daily.daily_common_mixin import (
     middle_chapter_re,
     up_chapter_re,
 )
+from src.tasks.daily.tea_break_flow import run_tea_break_flow
 
 activity_time_re = re.compile(r"^(\d+)\s*(?:天|days?)\s*(\d+)\s*(?:小时|hours?)", re.I)
 
@@ -177,7 +178,9 @@ class DailyActivityMixin:
                         skip_end_match=["饮品加成"],
                         need_extra_confirm=False,
                     )
-                    if drink_result is not True:
+                    if drink_result == "待核查":
+                        uncertain = True
+                    elif drink_result is not True:
                         if drink_result == "entry":
                             self.log_warning(
                                 "未找到茶歇一刻入口，角色可能被挡住，请检查「喝水」按键时长，参考 1.087-1.0-0.8"
@@ -448,6 +451,10 @@ class DailyActivityMixin:
         self.screenshot("drink_result_blocked")
         return False
 
+    def _run_tea_break_flow(self, *, enter_func, entry_match):
+        """按配置执行当期特饮选择、话题挑选及可选秘方补买解锁流程。"""
+        return run_tea_break_flow(self, enter_func=enter_func, entry_match=entry_match)
+
     def do_food_flow(
         self,
         *,
@@ -460,6 +467,12 @@ class DailyActivityMixin:
         need_again_test=False,
     ):
         """返回 True 表示流程完成；失败时返回 'entry'、'button' 或 'confirm' 表示失败阶段。"""
+        if (
+            main_btn == "制作"
+            and isinstance(getattr(self, "config", None), dict)
+            and bool(self.config.get("茶歇选当期特饮与话题", False))
+        ):
+            return self._run_tea_break_flow(enter_func=enter_func, entry_match=entry_match)
         enter_func(after_sleep=1)
         times = 3 if main_btn == "制作" else 2 if need_again_test else 1
         entry_attempt = 0
