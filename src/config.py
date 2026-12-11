@@ -85,6 +85,9 @@ config = {
     ],
 }
 
+# 追加独立任务，保留已有任务的命令行序号。
+config["onetime_tasks"].append(["src.tasks.ExtractionShopTask", "ExtractionShopTask"])
+
 from src.patches.input_safety_patch import install_input_safety_patch  # noqa: E402
 
 install_input_safety_patch()
