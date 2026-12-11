@@ -33,6 +33,7 @@ class ActivityNavigationTest(unittest.TestCase):
         """Verify failed layer entry finishes without running food or rewards."""
         run = method("src/tasks/daily/daily_activity_mixin.py", "free_time_layer")
         task = Mock()
+        task.config = {}
         task._enter_free_time_layer.return_value = False
         task.is_free_layer.return_value = False
         self.assertFalse(run(task))
@@ -73,6 +74,7 @@ class ActivityNavigationTest(unittest.TestCase):
         """恢复主页失败必须向上传播，不能在未知页面继续点击。"""
         run = method("src/tasks/daily/daily_activity_mixin.py", "free_time_layer")
         task = Mock()
+        task.config = {}
         task._enter_free_time_layer.return_value = False
         task.ensure_main.side_effect = RuntimeError("home recovery failed")
         with self.assertRaisesRegex(RuntimeError, "home recovery failed"):
