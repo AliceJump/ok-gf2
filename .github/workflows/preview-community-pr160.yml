@@ -1,0 +1,63 @@
+name: Windows Preview PR 160
+
+on:
+  push:
+    branches: [preview/community-pr160]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: 6f6979134e1e802e2eb7299df92109db463e07d7
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Stage portable Windows preview
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $stage = New-Item -ItemType Directory -Path ok-gf2-pr160-preview
+          $runtime = New-Item -ItemType Directory -Path "$stage\runtime"
+          $pythonRoot = python -c 'import sys; print(sys.base_prefix)'
+          Copy-Item "$pythonRoot\*.exe","$pythonRoot\*.dll" -Destination $runtime
+          Copy-Item "$pythonRoot\DLLs","$pythonRoot\Lib" -Destination $runtime -Recurse
+          if (Test-Path "$runtime\Lib\site-packages") { Remove-Item -LiteralPath "$runtime\Lib\site-packages" -Recurse -Force }
+          python -m pip install --disable-pip-version-check --target "$runtime\Lib\site-packages" -r requirements.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Installing preview dependencies failed.' }
+          Copy-Item src,assets,icons,i18n,main.py -Destination $stage -Recurse
+          Copy-Item README.md -Destination $stage
+          @'
+          @echo off
+          cd /d "%~dp0"
+          "%~dp0runtime\python.exe" -I -c "import os,runpy,sys; sys.path.insert(0,os.getcwd()); runpy.run_path('main.py',run_name='__main__')"
+          if errorlevel 1 pause
+          '@ | Set-Content "$stage\Start-Preview.cmd" -Encoding ascii
+          "Development preview (not a stable installer). Unzip into its own directory. Run Start-Preview.cmd. Source: 6f6979134e1e802e2eb7299df92109db463e07d7. No updater or official release." | Set-Content "$stage\PREVIEW.txt" -Encoding utf8
+          & "$runtime\python.exe" -I -c "import requests, cryptography, ok; from PySide6.QtCore import qVersion; print(qVersion())"
+          if ($LASTEXITCODE -ne 0) { throw 'Portable runtime smoke test failed.' }
+          & "$runtime\python.exe" -m unittest discover -s tests -p TestCommunityCalendarSignIn.py -v
+          if ($LASTEXITCODE -ne 0) { throw 'Community regression failed.' }
+          & 7z a -tzip -mx=3 ok-gf2-pr160-win-x64-preview.zip "$stage"
+          if ($LASTEXITCODE -ne 0) { throw 'Creating preview archive failed.' }
+          & 7z t ok-gf2-pr160-win-x64-preview.zip
+          if ($LASTEXITCODE -ne 0) { throw 'Preview archive integrity check failed.' }
+          $sha = (Get-FileHash ok-gf2-pr160-win-x64-preview.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$sha  ok-gf2-pr160-win-x64-preview.zip" | Set-Content SHA256SUMS.txt -Encoding ascii
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ok-gf2-pr160-win-x64-preview
+          path: |
+            ok-gf2-pr160-win-x64-preview.zip
+            SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
