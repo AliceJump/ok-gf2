@@ -3,7 +3,7 @@
 from ok import og
 from ok.ui.qt.kit import Button, Dialog, Label
 from ok.ui.qt.widget.CustomTab import CustomTab
-from PySide6.QtCore import QTimer, QUrl
+from PySide6.QtCore import QEvent, QTimer, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
@@ -54,11 +54,19 @@ class ImportantNoticesTab(CustomTab):
     def add_after_default_tabs(self):
         return False
 
+    def eventFilter(self, watched, event):
+        if event.type() in (QEvent.Type.Show, QEvent.Type.WindowStateChange) and watched is self.window():
+            watched.removeEventFilter(self)
+            QTimer.singleShot(0, self, self._show_unread_notices)
+        return super().eventFilter(watched, event)
+
     def _show_unread_notices(self):
         if self._prompted:
             return
         window = self.window()
-        if window is None or not window.isVisible():
+        if not window.isVisible() or window.isMinimized():
+            # 监听主窗口而非本页：从托盘恢复后，即使用户未切换到公告页也能补提示。
+            window.installEventFilter(self)
             return
         self._prompted = True
         notices = unread_notices(load_read_ids())

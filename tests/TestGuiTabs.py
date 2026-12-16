@@ -4,14 +4,22 @@ from __future__ import annotations
 
 import os
 import unittest
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from typing import ClassVar
+from unittest.mock import patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
+from ok import og
+from ok.ui.qt.Communicate import communicate
+from ok.ui.qt.kit import Dialog
 from ok.ui.qt.shell.nav_icons import nav_icon
-from PySide6.QtWidgets import QApplication
+from ok.util.config import Config
+from ok.util.GlobalConfig import ENABLE_MCP_SERVER, GlobalConfig, basic_options, register_basic_options
+from PySide6.QtWidgets import QApplication, QWidget
 
+from src.globals import Globals
 from src.gui.AccountConfigTab import AccountConfigTab
 from src.gui.ImportantNoticesTab import ImportantNoticesTab
 from src.tasks import account_scope_store
@@ -48,10 +56,31 @@ class GuiTabsAdaptationTest(unittest.TestCase):
         cls._app = QApplication.instance() or QApplication([])
 
     def setUp(self):
-        self._store_backup = account_scope_store.load_overrides(force=True)
+        self.temp_dir = self.enterContext(TemporaryDirectory())
+        self.enterContext(
+            patch.multiple(
+                account_scope_store,
+                _STORE_PATH=os.path.join(self.temp_dir, "accounts.json"),
+                _CACHE_MTIME=object(),
+                _CACHE_DATA={},
+            )
+        )
 
-    def tearDown(self):
-        account_scope_store.save_overrides(self._store_backup)
+    def test_mcp_option_matches_installed_sdk(self):
+        with patch.object(Config, "config_folder", self.temp_dir):
+            settings = GlobalConfig([])
+            basic = register_basic_options(settings)
+        basic[ENABLE_MCP_SERVER] = True
+        metadata = settings.config_options[basic_options.name].config_type
+        with patch.object(og, "global_config", settings):
+            with patch("src.globals.find_spec", return_value=object()):
+                Globals(None)
+                self.assertFalse(metadata[ENABLE_MCP_SERVER].get("hidden", False))
+                self.assertTrue(basic[ENABLE_MCP_SERVER])
+            with patch("src.globals.find_spec", return_value=None):
+                Globals(None)
+                self.assertTrue(metadata[ENABLE_MCP_SERVER]["hidden"])
+                self.assertFalse(basic[ENABLE_MCP_SERVER])
 
     def test_important_notices_tab_builds_and_resolves_nav_icon(self):
         tab = ImportantNoticesTab()
@@ -64,6 +93,30 @@ class GuiTabsAdaptationTest(unittest.TestCase):
             self.assertFalse(tab._prompted)
         finally:
             tab.deleteLater()
+
+    def test_restore_retries_unread_prompt_once_even_if_tab_is_hidden(self):
+        window = QWidget()
+        tab = ImportantNoticesTab()
+        tab.setParent(window)
+        tab.hide()
+        notice = SimpleNamespace(id="test", title="title", task="task", solution="solution", url="")
+        try:
+            with (
+                patch("src.gui.ImportantNoticesTab.load_read_ids", return_value=set()),
+                patch("src.gui.ImportantNoticesTab.unread_notices", return_value=[notice]),
+                patch("src.gui.ImportantNoticesTab.mark_read") as mark,
+                patch.object(Dialog, "exec", return_value=True) as show_dialog,
+            ):
+                tab._show_unread_notices()
+                show_dialog.assert_not_called()
+                for _ in range(2):
+                    window.showNormal()
+                    self._app.processEvents()
+                    window.hide()
+                show_dialog.assert_called_once()
+                mark.assert_called_once_with("test")
+        finally:
+            window.deleteLater()
 
     def test_account_config_tab_crud_with_kit_config_form(self):
         tab = AccountConfigTab()
@@ -85,8 +138,13 @@ class GuiTabsAdaptationTest(unittest.TestCase):
             self.assertNotIn("Exit After Task", tab.current_virtual_config)
 
             # 修改覆盖值并保存，切换到「仅差异」视图应只剩被修改的键
-            tab.current_virtual_config["邮件"] = False
-            tab.save_current_account_config()
+            switch = tab.current_editor_card.form.config_widget_by_key["邮件"].switch_button
+            switch.click()
+            tab.save_current_config_button.click()
+            tab.account_selector.setCurrentIndex(1)
+            self.assertTrue(switch.isChecked())
+            tab.account_selector.setCurrentIndex(0)
+            self.assertFalse(switch.isChecked())
             tab.only_diff_switch.setChecked(True)
             self.assertEqual(tab.current_editable_keys, ["邮件"])
 
@@ -94,6 +152,7 @@ class GuiTabsAdaptationTest(unittest.TestCase):
             tab.clear_current_task_override()
             self.assertEqual(tab.current_editable_keys, [])
         finally:
+            communicate.task.disconnect(tab._on_task_state_changed)
             tab.deleteLater()
 
 

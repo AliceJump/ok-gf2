@@ -1,14 +1,20 @@
+import base64
 import hashlib
 import json
 import time
+from typing import ClassVar
 
 import requests
+from cryptography.hazmat.primitives import padding
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 
 class CommunityMixin:
     BASE_API = "https://gf2-bbs-api.exiliumgf.com"
-    PROXIES = {"http": "", "https": ""}
-    COMMON_HEADERS = {
+    # Public protocol constant from the official community frontend, not an account credential.
+    LOGIN_PROTOCOL_KEY = b"a86a86^oH$04r6A1"
+    PROXIES: ClassVar[dict[str, str]] = {"http": "", "https": ""}
+    COMMON_HEADERS: ClassVar[dict[str, str]] = {
         "Accept": "application/json",
         "User-Agent": "Mozilla/5.0",
     }
@@ -29,8 +35,10 @@ class CommunityMixin:
                 data=json.dumps(data) if data is not None else None,
                 timeout=15,
                 proxies=self.PROXIES,
+                allow_redirects=False,
             )
-            return resp.json()
+            payload = resp.json()
+            return payload if resp.status_code == 200 and isinstance(payload, dict) else None
         except Exception as e:
             self.log_info("请求失败")
             self.log_info(f"请求方式: {method}")
@@ -43,13 +51,22 @@ class CommunityMixin:
     def md5_hex(text: str) -> str:
         return hashlib.md5(text.encode("utf-8")).hexdigest()
 
+    @classmethod
+    def encode_login_field(cls, text: str) -> str:
+        padder = padding.PKCS7(128).padder()
+        padded = padder.update(text.encode("utf-8")) + padder.finalize()
+        key = cls.LOGIN_PROTOCOL_KEY
+        encryptor = Cipher(algorithms.AES(key), modes.CBC(key)).encryptor()
+        encrypted = encryptor.update(padded) + encryptor.finalize()
+        return base64.urlsafe_b64encode(encrypted).decode("ascii").rstrip("=")
+
     def login(self, account: str, password: str, source: str = "phone") -> str | None:
         self.log_info("开始登录")
 
         url = f"{self.BASE_API}/login/account"
         payload = {
-            "account_name": account,
-            "passwd": password,
+            "account_name": self.encode_login_field(account),
+            "passwd": self.encode_login_field(self.md5_hex(password)),
             "source": source,
         }
 
@@ -63,33 +80,89 @@ class CommunityMixin:
             self.log_info("登录失败：接口无返回")
             return None
 
-        if data.get("Code") == 0:
-            token = data.get("data", {}).get("account", {}).get("token")
-            if token:
+        if str(data.get("Code")) == "0":
+            result = data.get("data")
+            account_data = result.get("account") if isinstance(result, dict) else None
+            token = account_data.get("token") if isinstance(account_data, dict) else None
+            if isinstance(token, str) and token:
                 self.log_info("登录成功，token 已获取")
                 return token
 
         self.log_info("登录失败")
-        self.log_info(f"返回信息: {data.get('Message')}")
         return None
 
     # ================== 社区任务 ==================
+    def _sign_in_request(self, auth_token: str, action: str) -> dict | None:
+        headers = {**self.COMMON_HEADERS, "Authorization": auth_token, "Content-Type": "application/json"}
+        return self.request_json("POST", f"{self.BASE_API}/community/task/{action}", headers, {})
+
+    @staticmethod
+    def _read_sign_calendar(calendar: object) -> str:
+        if not isinstance(calendar, dict) or not isinstance(calendar.get("today_signed"), bool):
+            raise ValueError("Invalid sign-in calendar")
+        if calendar["today_signed"]:
+            return "signed"
+
+        count = calendar.get("signed_count")
+        days = calendar.get("days")
+        if isinstance(count, str) and count.isascii() and count.isdecimal() and len(count) <= 3:
+            count = int(count)
+        if type(count) is not int or not isinstance(days, list) or not 0 <= count <= len(days):
+            raise ValueError("Invalid sign-in reward progress")
+        return "claimable" if count < len(days) else "complete"
+
+    def _get_sign_in_record(self, auth_token: str) -> tuple[str | None, dict[str, str]] | None:
+        response = self._sign_in_request(auth_token, "sign_in_record")
+        data = response.get("data") if response and str(response.get("Code")) == "0" else None
+        if not isinstance(data, dict):
+            return None
+        try:
+            states = {"normal": self._read_sign_calendar(data.get("normal", data))}
+            limited = data.get("limited")
+            if isinstance(limited, dict):
+                limited = limited.get("detail", limited)
+            if limited is not None:
+                states["limited"] = self._read_sign_calendar(limited)
+        except ValueError:
+            return None
+
+        now_time = data.get("now_time")
+        day = now_time.strip()[:10] if isinstance(now_time, str) and now_time.strip() else None
+        return day, states
+
     def sign_in(self, auth_token: str) -> bool:
-        self.log_info("尝试每日签到")
+        labels = {"normal": "官网每日签到", "limited": "限时签到"}
+        before = self._get_sign_in_record(auth_token)
+        if before is None:
+            self.log_info("无法读取官网签到记录，未提交签到")
+            return False
 
-        url = f"{self.BASE_API}/community/task/sign_in"
-        headers = {**self.COMMON_HEADERS, "Authorization": auth_token}
-
-        data = self.request_json("POST", url, headers)
-
-        if data and data.get("Code") == 0:
-            self.log_info("签到成功")
+        before_day, states = before
+        pending = [key for key, state in states.items() if state == "claimable"]
+        for key, state in states.items():
+            if state == "signed":
+                self.log_info(f"{labels[key]}：今日已签到")
+            elif state == "complete":
+                self.log_info(f"{labels[key]}：全部奖励已签完")
+        if not pending:
             return True
 
-        self.log_info("签到失败或已签到")
-        if data:
-            self.log_info(f"返回信息: {data}")
-        return False
+        # The official page uses one request for both calendars. Even if the
+        # response is lost or says “already signed”, verify via a fresh read.
+        self._sign_in_request(auth_token, "common_sign_in")
+        after = self._get_sign_in_record(auth_token)
+        if after is None or (before_day is not None and after[0] != before_day):
+            self.log_info("官网签到结果待确认，请查看官网签到记录")
+            return False
+
+        confirmed = True
+        for key in pending:
+            if after[1].get(key) == "signed":
+                self.log_info(f"{labels[key]}成功：已核对官网记录")
+            else:
+                self.log_info(f"{labels[key]}未确认，请查看官网签到记录")
+                confirmed = False
+        return confirmed
 
     def get_top_topic_ids(self, count: int) -> list[int]:
         self.log_info(f"获取热门帖子（数量: {count}）")
@@ -165,8 +238,8 @@ class CommunityMixin:
             self.log_info(f"请求或解析 JSON 出错:{e}")
             return None
 
-        if data.get("Code") != 0:
-            self.log_info(f"获取积分失败:{data}")
+        if not data or data.get("Code") != 0:
+            self.log_info("获取积分失败")
             return None
         score = data.get("data", {}).get("user", {}).get("score")
         self.log_info(f"积分剩余:{score}")
@@ -237,12 +310,12 @@ class CommunityMixin:
     def daily_tasks(self, auth_token: str):
         self.log_info("开始执行每日任务")
 
-        self.sign_in(auth_token)
+        signed = self.sign_in(auth_token)
 
         topics = self.get_top_topic_ids(5)
         if not topics:
             self.log_info("未获取到可用帖子，跳过浏览/点赞/分享")
-            return
+            return signed
 
         for tid in topics[:3]:
             self.view_topic(auth_token, tid)
@@ -253,21 +326,21 @@ class CommunityMixin:
             time.sleep(1.2)
 
         self.share_topic(auth_token, topics[0])
-        self.log_info("每日任务完成")
+        self.log_info("社区积分任务执行完毕")
+        return signed
 
     def run_community_flow(self, user: str, pwd: str) -> bool:
-        token = None
+        if not isinstance(user, str) or not user.strip() or not isinstance(pwd, str) or not pwd:
+            self.log_info("未配置社区账号或密码")
+            return False
 
-        for login_type in ("mail", "phone"):
-            token = self.login(user, pwd, login_type)
-            if token:
-                break
-            time.sleep(1)
+        user = user.strip()
+        token = self.login(user, pwd, "mail" if "@" in user else "phone")
 
         if token:
-            self.daily_tasks(token)
+            signed = self.daily_tasks(token)
             self.auto_exchange(token)
-            return True
+            return signed
 
         self.log_info("未登录")
         return False

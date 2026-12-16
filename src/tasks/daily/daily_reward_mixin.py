@@ -8,7 +8,7 @@ class DailyRewardMixin:
         user = self.config.get("用户名")
         pwd = self.config.get("密码")
         self.info_set("current_task", "community_daily")
-        self.run_community_flow(user, pwd)
+        return self.run_community_flow(user, pwd)
 
     def mail(self):
         self.info_set("current_task", "mail")
