@@ -72,6 +72,7 @@ config = {
         ["src.tasks.WeeklyTask", "WeeklyTask"],
         ["src.tasks.ClearMapTask", "ClearMapTask"],
         ["src.tasks.TestStartGame", "TestStartGame"],
+        ["src.tasks.TestTask", "TestTask"],  # 旧计划的 -t 5 占位，禁止复用
         ["src.tasks.DiagnosisTask", "DiagnosisTask"],
     ],
     "trigger_tasks": [  # 循环触发的任务
