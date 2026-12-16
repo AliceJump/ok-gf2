@@ -1,0 +1,26 @@
+name: Dispatch stable release for PR 160
+on:
+  push:
+    branches: [release-trigger/pr-160]
+    paths: [.github/workflows/dispatch-stable-pr160.yml]
+permissions:
+  actions: write
+  contents: read
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Run existing Auto Release on master
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED: b3977db84261a99e73c9dbd7bc4c77a5b673c6c1
+        run: |
+          set -euo pipefail
+          actual=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)
+          if [[ "$actual" != "$EXPECTED" ]]; then
+            echo "master moved; not dispatching"
+            exit 1
+          fi
+          gh workflow run auto-release.yml --repo "$GITHUB_REPOSITORY" --ref master
