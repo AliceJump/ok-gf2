@@ -341,15 +341,15 @@ from src.tasks.CommunityClient import CommunityMixin
 #### `login`
 
 ```python
-def login(self, account: str, password: str, source: str = "phone") -> Optional[str]
+def login(self, account: str, password: str, source: str | None = None) -> str | None
 ```
 
-通过社区 API 登录，返回 token。
+通过社区 API 登录，支持直接传入手机号/邮箱与明文密码（并自动兼容旧版加密 `account_name` / `passwd`），返回 token。
 
 #### `run_community_flow`
 
 ```python
-def run_community_flow(self, user: str, pwd: str)
+def run_community_flow(self, user: str, pwd: str) -> bool
 ```
 
-执行社区每日任务完整流程（签到等）。
+执行新版社区每日任务完整流程（普通及限时签到、积分中心任务进度核对与浏览/点赞/分享、积分兑换）。

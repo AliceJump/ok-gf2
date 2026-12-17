@@ -151,3 +151,151 @@ class TestCommunityCalendarSignIn(unittest.TestCase):
             self.assertFalse(client.community_daily())
         client.login.assert_called_once_with("example@example.com", "fake", "mail")
         exchange.assert_called_once_with("fixture-token")
+
+    def test_login_supports_legacy_pre_encrypted_credentials_and_auto_detects_source(self):
+        self.client.request_json.return_value = {"Code": 0, "data": {"account": {"token": "fixture-token"}}}
+        token = self.client.login(
+            EXPECTED_LOGIN_BODY["account_name"],
+            EXPECTED_LOGIN_BODY["passwd"],
+        )
+        self.assertEqual(token, "fixture-token")
+        _, _, _, body = self.client.request_json.call_args.args
+        self.assertEqual(body, EXPECTED_LOGIN_BODY)
+        self.assertEqual(self.client._detect_login_source(EXPECTED_LOGIN_BODY["account_name"]), "mail")
+
+    def test_login_supports_phone_plaintext_and_md5_password(self):
+        self.client.request_json.return_value = {"Code": "0", "data": {"account": {"token": "phone-token"}}}
+        self.assertEqual(self.client.login("13800138000", "Pass1234"), "phone-token")
+        _, _, _, body1 = self.client.request_json.call_args.args
+        self.assertEqual(body1["source"], "phone")
+        self.assertEqual(self.client.decode_login_field(body1["account_name"]), "13800138000")
+
+        md5_pwd = self.client.md5_hex("Pass1234")
+        self.assertEqual(self.client.login("13800138000", md5_pwd), "phone-token")
+        _, _, _, body2 = self.client.request_json.call_args.args
+        self.assertEqual(body2, body1)
+
+    def test_limited_calendar_with_total_days_exceeding_reward_days_is_complete(self):
+        limited_detail = {
+            "total_days": 17,
+            "signed_count": 8,
+            "today_signed": False,
+            "days": [{"day": i + 1} for i in range(7)],
+        }
+        self.client.request_json.side_effect = [
+            record(calendar(False, 2, 31), {"detail": limited_detail}, day="2026-12-23"),
+            {"Code": 0},
+            record(calendar(True, 3, 31), {"detail": limited_detail}, day="2026-12-23"),
+        ]
+        self.assertTrue(self.client.sign_in("fixture-token"))
+        self.assert_actions("sign_in_record", "common_sign_in", "sign_in_record")
+        self.client.log_info.assert_any_call("限时签到：全部奖励已签完")
+        self.client.log_info.assert_any_call("官网每日签到成功：已核对官网记录")
+
+    def test_daily_tasks_skips_topic_actions_when_points_center_reports_complete(self):
+        task_list_done = {
+            "Code": 0,
+            "data": {
+                "daily_task": [
+                    {"task_name": "每日签到", "complete_count": 1, "max_complete_count": 1},
+                    {"task_name": "浏览帖子", "complete_count": 3, "max_complete_count": 3},
+                    {"task_name": "点赞帖子", "complete_count": 3, "max_complete_count": 3},
+                    {"task_name": "分享帖子", "complete_count": 1, "max_complete_count": 1},
+                ]
+            },
+        }
+        self.client.request_json.side_effect = [
+            record(calendar(True, 2), calendar(True, 2)),
+            task_list_done,
+        ]
+        with patch.object(self.client, "get_top_topic_ids") as fetch_topics:
+            self.assertTrue(self.client.daily_tasks("fixture-token"))
+            fetch_topics.assert_not_called()
+
+    def test_daily_tasks_completes_only_remaining_deltas_and_prefers_unliked_topics(self):
+        task_before = {
+            "Code": 0,
+            "data": {
+                "daily_task": [
+                    {"task_name": "浏览帖子", "complete_count": 2, "max_complete_count": 3},
+                    {"task_name": "点赞帖子", "complete_count": 2, "max_complete_count": 3},
+                    {"task_name": "分享帖子", "complete_count": 1, "max_complete_count": 1},
+                ]
+            },
+        }
+        task_after = {
+            "Code": 0,
+            "data": {
+                "daily_task": [
+                    {"task_name": "浏览帖子", "complete_count": 3, "max_complete_count": 3},
+                    {"task_name": "点赞帖子", "complete_count": 3, "max_complete_count": 3},
+                    {"task_name": "分享帖子", "complete_count": 1, "max_complete_count": 1},
+                ]
+            },
+        }
+        topics_resp = {
+            "Code": 0,
+            "data": {
+                "list": [
+                    {"topic_id": 101, "is_like": True},
+                    {"topic_id": 202, "is_like": False},
+                ]
+            },
+        }
+        self.client.request_json.side_effect = [
+            record(calendar(True, 2)),
+            task_before,
+            topics_resp,
+            {"Code": 0},  # view 101
+            {"Code": 0},  # like 202 (on)
+            {"Code": 0},  # like 202 (off)
+            task_after,
+        ]
+        with patch("src.tasks.CommunityClient.time.sleep"):
+            self.assertTrue(self.client.daily_tasks("fixture-token"))
+
+        urls = [c.args[1] for c in self.client.request_json.call_args_list]
+        self.assertIn(f"{self.client.BASE_API}/community/topic/101?id=101", urls)
+        self.assertEqual(urls.count(f"{self.client.BASE_API}/community/topic/like/202?id=202"), 2)
+        self.assertNotIn(f"{self.client.BASE_API}/community/topic/like/101?id=101", urls)
+
+    def test_auto_exchange_uses_request_json_and_handles_edge_cases(self):
+        self.client.request_json.side_effect = [
+            {"Code": "0", "data": {"user": {"score": 70}}},
+            {
+                "Code": "0",
+                "data": {
+                    "list": [
+                        {
+                            "exchange_id": 1,
+                            "item_name": "情报拼图",
+                            "max_exchange_count": 2,
+                            "exchange_count": 0,
+                            "use_score": 30,
+                        },
+                        {
+                            "exchange_id": 2,
+                            "item_name": "免费礼包",
+                            "max_exchange_count": 1,
+                            "exchange_count": 0,
+                            "use_score": 0,
+                        },
+                        {
+                            "exchange_id": 15,
+                            "item_name": "二周年头像框",
+                            "max_exchange_count": 1,
+                            "exchange_count": 0,
+                            "use_score": 2025,
+                        },
+                    ]
+                },
+            },
+            {"Code": "0"},  # exchange 1 (#1)
+            {"Code": "0"},  # exchange 1 (#2)
+            {"Code": "0"},  # exchange 2 (0 cost)
+        ]
+        self.client.auto_exchange("fixture-token")
+        exchange_calls = [
+            c.args[3] for c in self.client.request_json.call_args_list if c.args[1].endswith("/community/item/exchange")
+        ]
+        self.assertEqual(exchange_calls, [{"exchange_id": 1}, {"exchange_id": 1}, {"exchange_id": 2}])
