@@ -75,6 +75,8 @@ all potential risks.**
 
 ### One-time tasks
 
+- **Danger Zone Foray free items**: Scan the trade station and buy the maximum stock of zero-price items. Available as a scheduled task and in the daily routine; currently uses Simplified Chinese game text.
+
 - **Daily Task**: One-click daily routine operations
 - **Clear Map Task**: Auto clear map stages
 - **Pioneers Task**: Auto play pioneers mode

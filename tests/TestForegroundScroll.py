@@ -69,6 +69,51 @@ class ForegroundScrollTest(unittest.TestCase):
         self.assertEqual(self.focus, 20)
         self.assertEqual(self.cursor, (900, 700))
 
+    def test_whole_shop_restores_window_only_after_all_scrolls(self):
+        def shop():
+            for _ in range(4):
+                self.scroll()
+                self.assertEqual(self.focus, 10)
+            self.api.SetCursorPos((350, 460))  # last shop click after scrolling
+            return "complete"
+
+        self.assertEqual("complete", self.module.run_in_foreground(10, shop))
+        self.assertEqual([e for e in self.events if e[0] == "focus"], [("focus", 10), ("focus", 20)])
+        self.assertEqual((self.focus, self.cursor, self.clip), (20, (900, 700), self.original_clip))
+
+    def test_whole_shop_error_restores_window(self):
+        def stop():
+            self.scroll()
+            self.api.SetCursorPos((350, 460))
+            raise RuntimeError("task stopped")
+
+        with self.assertRaisesRegex(RuntimeError, "task stopped"):
+            self.module.run_in_foreground(10, stop)
+        self.assertEqual((self.focus, self.cursor, self.clip), (20, (900, 700), self.original_clip))
+
+    def test_whole_shop_respects_user_window_switch(self):
+        def user_switch():
+            self.focus = 30
+            self.cursor = (500, 400)
+
+        self.module.run_in_foreground(10, user_switch)
+        self.assertEqual((self.focus, self.cursor), (30, (500, 400)))
+
+    def test_shop_leaves_mouse_alone_during_user_drag(self):
+        def user_drag():
+            self.cursor = (500, 400)
+            self.api.GetAsyncKeyState.return_value = 0x8000
+
+        self.module.run_in_foreground(10, user_drag)
+        self.assertEqual(self.cursor, (500, 400))
+
+    def test_whole_shop_does_not_run_when_activation_fails(self):
+        self.gui.SetForegroundWindow.side_effect = OSError("denied")
+        operation = Mock()
+        with self.assertRaisesRegex(RuntimeError, "前台"):
+            self.module.run_in_foreground(10, operation)
+        operation.assert_not_called()
+
     def test_positive_direction(self):
         self.scroll(2)
         self.assertEqual([e[-1] for e in self.events if e[0] == "wheel"], [120, 120])

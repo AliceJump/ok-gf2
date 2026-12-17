@@ -429,3 +429,14 @@ msgstr "Local desktop"
 
 msgid "自动"
 msgstr "Auto"
+
+msgid "危区探遗免费商品"
+msgstr "Danger Zone Foray Free Items"
+
+msgid "进入危区探遗贸易站，逐页购买全部零价商品，数量选最大；不购买付费商品"
+msgstr ""
+"Scan the Danger Zone Foray trade station and buy the maximum stock of every "
+"zero-price item; skip paid items"
+
+msgid "危区探遗已购买种类"
+msgstr "Free trade items purchased"
