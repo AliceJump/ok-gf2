@@ -426,3 +426,21 @@ msgstr "本机桌面"
 
 msgid "自动"
 msgstr "自动"
+
+msgid "社区每日"
+msgstr "社区每日"
+
+msgid "用户名"
+msgstr "用户名"
+
+msgid "密码"
+msgstr "密码"
+
+msgid "自动完成社区每日任务（需填写用户名和密码）"
+msgstr "自动完成社区每日任务（需填写用户名和密码）"
+
+msgid "散爆社区账号（直接填写手机号或邮箱，兼容旧版加密 account_name）"
+msgstr "散爆社区账号（直接填写手机号或邮箱，兼容旧版加密 account_name）"
+
+msgid "散爆社区密码（直接填写明文密码，兼容旧版加密 passwd）"
+msgstr "散爆社区密码（直接填写明文密码，兼容旧版加密 passwd）"

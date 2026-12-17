@@ -429,3 +429,21 @@ msgstr "Local desktop"
 
 msgid "自动"
 msgstr "Auto"
+
+msgid "社区每日"
+msgstr "Community Daily"
+
+msgid "用户名"
+msgstr "Account"
+
+msgid "密码"
+msgstr "Password"
+
+msgid "自动完成社区每日任务（需填写用户名和密码）"
+msgstr "Automatically complete daily community tasks (requires account and password)"
+
+msgid "散爆社区账号（直接填写手机号或邮箱，兼容旧版加密 account_name）"
+msgstr "Sunborn community account (phone number or email; legacy encrypted account_name is also supported)"
+
+msgid "散爆社区密码（直接填写明文密码，兼容旧版加密 passwd）"
+msgstr "Sunborn community password (plaintext password; legacy encrypted passwd is also supported)"
