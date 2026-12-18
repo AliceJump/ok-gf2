@@ -35,6 +35,19 @@ def same_map_location(first, second, tolerance=12):
 
 def stable_map_names(previous, current, tolerance):
     """两个画面的编号和位置需一一对应，才允许使用当前坐标。"""
+
+    def matches(old, box):
+        return (
+            old.name == box.name
+            and abs(old.x + old.width / 2 - box.x - box.width / 2) <= tolerance
+            and abs(old.y + old.height / 2 - box.y - box.height / 2) <= tolerance
+        )
+
+    return match_one_to_one(previous, current, matches)
+
+
+def match_one_to_one(previous, current, compatible):
+    """允许同一目标有多个候选，但不能重复使用旧画面的同一位置。"""
     if len(previous) != len(current):
         return False
     matched = {}
@@ -42,12 +55,7 @@ def stable_map_names(previous, current, tolerance):
     def match(box, seen):
         """沿增广路径重分配旧框，避免共有候选挡住后续框的唯一匹配。"""
         for index, old in enumerate(previous):
-            if (
-                index in seen
-                or old.name != box.name
-                or abs(old.x + old.width / 2 - box.x - box.width / 2) > tolerance
-                or abs(old.y + old.height / 2 - box.y - box.height / 2) > tolerance
-            ):
+            if index in seen or not compatible(old, box):
                 continue
             seen.add(index)
             if index not in matched or match(matched[index], seen):
@@ -113,6 +121,25 @@ class MapRecognizer:
         for box in candidates:
             if not any(same_map_location(box, existing, 12 / scale) for existing in merged):
                 merged.append(box)
+        return sorted(merged, key=lambda box: (box.x, box.y))
+
+    def recognize_regions(self, frame, boxes):
+        """只在复查时放大左右两个重叠区域。保留整图识别，排除切口处的残缺编号。"""
+        height, width = frame.shape[:2]
+        span = round(width * 0.6)
+        top, bottom = round(height * 100 / 1080), round(height * 980 / 1080)
+        scale = 1920 / span
+        merged = list(boxes)
+        for left in (0, width - span):
+            crop = frame[top:bottom, left : left + span]
+            image = cv2.resize(crop, (1920, round(crop.shape[0] * scale)), interpolation=cv2.INTER_CUBIC)
+            raw = self.engine.ocr(image, cls=False)[0] or []
+            for local in self._boxes(raw, scale, top, threshold=0.7):
+                if (left and local.x <= 4) or (not left and local.x + local.width >= span - 4):
+                    continue
+                box = local.copy(x_offset=left)
+                if not any(same_map_location(box, old, 12 * width / 1920) for old in merged):
+                    merged.append(box)
         return sorted(merged, key=lambda box: (box.x, box.y))
 
     @staticmethod
