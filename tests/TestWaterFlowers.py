@@ -172,6 +172,7 @@ class WaterFlowersTest(unittest.TestCase):
                 if left <= x / task.width <= right and top <= y / task.height <= bottom and matches(match, text)
             ]
 
+        task._claim_activity_panel_rewards.return_value = True if initial_page == "tabs" else "待核查"
         task._ensure_activity_panel.side_effect = lambda: ensure_panel(task)
         task.wait_click_ocr.side_effect = click_ocr
         task.wait_ocr.side_effect = ocr
@@ -181,6 +182,7 @@ class WaterFlowersTest(unittest.TestCase):
         """Verify icon prefix from failure log is accepted."""
         task, clicks = self.make_task()
         self.assertIs(True, water_flowers(task))
+        self.assertFalse(any(call.kwargs.get("time_out") == 2 for call in task.wait_ocr.call_args_list))
         self.assertEqual(["上栽培", "浇灌"], clicks)
         task.back.assert_called_once()
 
@@ -194,13 +196,13 @@ class WaterFlowersTest(unittest.TestCase):
         for label in ("栽培天数", "生 长 阶 段"):
             with self.subTest(label=label):
                 task, clicks = self.make_task(initial_page="overview", missing_tab=True, overview_text=label)
-                self.assertTrue(water_flowers(task))
+                self.assertEqual("待核查", water_flowers(task))
                 self.assertEqual(["前往", "浇灌"], clicks)
 
     def test_f2_direct_watering_page_skips_tab(self):
         """Verify f2 direct watering page skips tab."""
         task, clicks = self.make_task(initial_page="plant", missing_tab=True)
-        self.assertIs(True, water_flowers(task))
+        self.assertEqual("待核查", water_flowers(task))
         self.assertEqual(["浇灌"], clicks)
 
     def test_unrelated_go_button_skips_watering(self):
@@ -240,7 +242,7 @@ class WaterFlowersTest(unittest.TestCase):
         task._ensure_activity_panel.side_effect = None
         task._ensure_activity_panel.return_value = True
         task.wait_ocr.side_effect = moved_ocr
-        self.assertTrue(water_flowers(task))
+        self.assertEqual("待核查", water_flowers(task))
         self.assertEqual(["浇灌"], clicks)
 
     def test_missing_tab_does_not_water(self):
