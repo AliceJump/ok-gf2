@@ -1,0 +1,680 @@
+{
+  "width": 1918,
+  "height": 1053,
+  "source_size": [
+    3838,
+    2133
+  ],
+  "normalization": "cv2.resize to 1918x1053; OCR coordinates rounded per axis",
+  "captures": {
+    "home": {
+      "source": "inspect-123310.png",
+      "ocr_source": "ocr-123310.json",
+      "records": {
+        "full": [
+          {
+            "name": "金秋臻礼",
+            "x": 80,
+            "y": 153,
+            "width": 84,
+            "height": 23
+          }
+        ],
+        "tickets": [],
+        "banners": [
+          {
+            "name": "金秋臻礼",
+            "x": 75,
+            "y": 149,
+            "width": 94,
+            "height": 28
+          },
+          {
+            "name": "静默突触",
+            "x": 75,
+            "y": 235,
+            "width": 92,
+            "height": 28
+          }
+        ]
+      }
+    },
+    "event": {
+      "source": "inspect-123404.png",
+      "ocr_source": "ocr-123404.json",
+      "records": {
+        "full": [
+          {
+            "name": "活动时间 2026.09.22/09:00-2026.11.09/04:59",
+            "x": 1323,
+            "y": 21,
+            "width": 411,
+            "height": 23
+          },
+          {
+            "name": "3",
+            "x": 1846,
+            "y": 37,
+            "width": 18,
+            "height": 20
+          },
+          {
+            "name": "42天16小时后结束",
+            "x": 1578,
+            "y": 48,
+            "width": 156,
+            "height": 19
+          },
+          {
+            "name": "突触网络",
+            "x": 84,
+            "y": 192,
+            "width": 112,
+            "height": 33
+          },
+          {
+            "name": "静默突触",
+            "x": 883,
+            "y": 916,
+            "width": 144,
+            "height": 46
+          },
+          {
+            "name": "静默突触·转篇",
+            "x": 1325,
+            "y": 927,
+            "width": 153,
+            "height": 27
+          },
+          {
+            "name": "静默突触·初篇",
+            "x": 112,
+            "y": 950,
+            "width": 158,
+            "height": 27
+          },
+          {
+            "name": "静默突触·终篇",
+            "x": 1620,
+            "y": 946,
+            "width": 160,
+            "height": 33
+          },
+          {
+            "name": "剧情0%物资0%",
+            "x": 1321,
+            "y": 954,
+            "width": 163,
+            "height": 27
+          },
+          {
+            "name": "剧情0%物资100%",
+            "x": 100,
+            "y": 975,
+            "width": 186,
+            "height": 25
+          },
+          {
+            "name": "未开启",
+            "x": 507,
+            "y": 977,
+            "width": 56,
+            "height": 21
+          },
+          {
+            "name": "未开启",
+            "x": 1377,
+            "y": 979,
+            "width": 54,
+            "height": 21
+          },
+          {
+            "name": "09.22-11.03",
+            "x": 140,
+            "y": 1001,
+            "width": 108,
+            "height": 19
+          },
+          {
+            "name": "未开启",
+            "x": 1672,
+            "y": 999,
+            "width": 60,
+            "height": 27
+          }
+        ],
+        "tickets": [
+          {
+            "name": "3",
+            "x": 1848,
+            "y": 36,
+            "width": 16,
+            "height": 22
+          }
+        ]
+      }
+    },
+    "chapter": {
+      "source": "inspect-123436.png",
+      "ocr_source": "ocr-123436.json",
+      "records": {
+        "full": [
+          {
+            "name": "静默突触·初篇",
+            "x": 891,
+            "y": 29,
+            "width": 138,
+            "height": 27
+          },
+          {
+            "name": "3",
+            "x": 1810,
+            "y": 33,
+            "width": 52,
+            "height": 27
+          },
+          {
+            "name": "剧情模式",
+            "x": 893,
+            "y": 58,
+            "width": 126,
+            "height": 39
+          },
+          {
+            "name": "AS-1-1",
+            "x": 507,
+            "y": 489,
+            "width": 236,
+            "height": 41
+          },
+          {
+            "name": "剧情",
+            "x": 1596,
+            "y": 975,
+            "width": 58,
+            "height": 35
+          }
+        ],
+        "tickets": [
+          {
+            "name": "3",
+            "x": 1842,
+            "y": 38,
+            "width": 12,
+            "height": 17
+          }
+        ],
+        "tabs": [
+          {
+            "name": "剧情",
+            "x": 1598,
+            "y": 980,
+            "width": 52,
+            "height": 30
+          },
+          {
+            "name": "物资",
+            "x": 1782,
+            "y": 978,
+            "width": 55,
+            "height": 33
+          }
+        ]
+      }
+    },
+    "list": {
+      "source": "inspect-123509.png",
+      "ocr_source": "ocr-123509.json",
+      "records": {
+        "full": [
+          {
+            "name": "静默突触·初篇",
+            "x": 893,
+            "y": 29,
+            "width": 134,
+            "height": 25
+          },
+          {
+            "name": "3",
+            "x": 1810,
+            "y": 31,
+            "width": 56,
+            "height": 27
+          },
+          {
+            "name": "物资模式",
+            "x": 895,
+            "y": 58,
+            "width": 124,
+            "height": 39
+          },
+          {
+            "name": "***",
+            "x": 289,
+            "y": 491,
+            "width": 92,
+            "height": 42
+          },
+          {
+            "name": "*** AF-1-4",
+            "x": 743,
+            "y": 494,
+            "width": 218,
+            "height": 39
+          },
+          {
+            "name": "1-2",
+            "x": 0,
+            "y": 500,
+            "width": 50,
+            "height": 27
+          },
+          {
+            "name": "AF-1-3",
+            "x": 408,
+            "y": 502,
+            "width": 95,
+            "height": 25
+          },
+          {
+            "name": "米米米",
+            "x": 1199,
+            "y": 498,
+            "width": 92,
+            "height": 33
+          },
+          {
+            "name": "AF-1-5",
+            "x": 1317,
+            "y": 500,
+            "width": 96,
+            "height": 27
+          },
+          {
+            "name": "剧情",
+            "x": 1596,
+            "y": 975,
+            "width": 58,
+            "height": 35
+          },
+          {
+            "name": "物资",
+            "x": 1780,
+            "y": 975,
+            "width": 58,
+            "height": 35
+          },
+          {
+            "name": "章节奖励已全部领取",
+            "x": 36,
+            "y": 985,
+            "width": 222,
+            "height": 31
+          }
+        ],
+        "tickets": [
+          {
+            "name": "3",
+            "x": 1842,
+            "y": 38,
+            "width": 13,
+            "height": 18
+          }
+        ]
+      }
+    },
+    "selected": {
+      "source": "inspect-123618.png",
+      "ocr_source": "ocr-123618.json",
+      "records": {
+        "full": [
+          {
+            "name": "静默突触·初篇",
+            "x": 893,
+            "y": 29,
+            "width": 134,
+            "height": 27
+          },
+          {
+            "name": "物资模式",
+            "x": 893,
+            "y": 58,
+            "width": 128,
+            "height": 39
+          },
+          {
+            "name": "挑战目标",
+            "x": 1456,
+            "y": 265,
+            "width": 109,
+            "height": 40
+          },
+          {
+            "name": "***",
+            "x": 290,
+            "y": 496,
+            "width": 90,
+            "height": 35
+          },
+          {
+            "name": "*** AF-1-4",
+            "x": 741,
+            "y": 494,
+            "width": 222,
+            "height": 39
+          },
+          {
+            "name": "1-2",
+            "x": 0,
+            "y": 500,
+            "width": 50,
+            "height": 27
+          },
+          {
+            "name": "AF-1-3",
+            "x": 406,
+            "y": 500,
+            "width": 97,
+            "height": 27
+          },
+          {
+            "name": "米米米",
+            "x": 1197,
+            "y": 498,
+            "width": 96,
+            "height": 33
+          },
+          {
+            "name": "AF-1-5",
+            "x": 1315,
+            "y": 500,
+            "width": 100,
+            "height": 27
+          },
+          {
+            "name": "消耗",
+            "x": 1458,
+            "y": 912,
+            "width": 102,
+            "height": 25
+          },
+          {
+            "name": "自律",
+            "x": 1494,
+            "y": 964,
+            "width": 60,
+            "height": 37
+          },
+          {
+            "name": "挑战",
+            "x": 1740,
+            "y": 964,
+            "width": 62,
+            "height": 37
+          },
+          {
+            "name": "章节奖励已全部领取",
+            "x": 36,
+            "y": 985,
+            "width": 222,
+            "height": 31
+          }
+        ],
+        "tickets": [],
+        "detail_cost": [
+          {
+            "name": "消耗1",
+            "x": 1460,
+            "y": 911,
+            "width": 114,
+            "height": 27
+          }
+        ]
+      }
+    },
+    "modal": {
+      "source": "inspect-123657.png",
+      "ocr_source": "ocr-123657.json",
+      "records": {
+        "full": [
+          {
+            "name": "3",
+            "x": 1750,
+            "y": 21,
+            "width": 119,
+            "height": 45
+          },
+          {
+            "name": "物资模式",
+            "x": 891,
+            "y": 56,
+            "width": 134,
+            "height": 46
+          },
+          {
+            "name": "自律准备",
+            "x": 891,
+            "y": 231,
+            "width": 136,
+            "height": 40
+          },
+          {
+            "name": "挑战目标",
+            "x": 1454,
+            "y": 261,
+            "width": 113,
+            "height": 46
+          },
+          {
+            "name": "自律作战次数",
+            "x": 881,
+            "y": 380,
+            "width": 158,
+            "height": 33
+          },
+          {
+            "name": "1",
+            "x": 949,
+            "y": 429,
+            "width": 16,
+            "height": 22
+          },
+          {
+            "name": "+",
+            "x": 1161,
+            "y": 526,
+            "width": 38,
+            "height": 35
+          },
+          {
+            "name": "3",
+            "x": 1119,
+            "y": 532,
+            "width": 18,
+            "height": 23
+          },
+          {
+            "name": "消耗1",
+            "x": 891,
+            "y": 608,
+            "width": 136,
+            "height": 33
+          },
+          {
+            "name": "取消",
+            "x": 740,
+            "y": 750,
+            "width": 66,
+            "height": 42
+          },
+          {
+            "name": "确认",
+            "x": 1151,
+            "y": 755,
+            "width": 62,
+            "height": 35
+          },
+          {
+            "name": "消耗",
+            "x": 1458,
+            "y": 912,
+            "width": 98,
+            "height": 27
+          },
+          {
+            "name": "自律",
+            "x": 1494,
+            "y": 964,
+            "width": 60,
+            "height": 37
+          },
+          {
+            "name": "挑战",
+            "x": 1740,
+            "y": 964,
+            "width": 60,
+            "height": 35
+          }
+        ],
+        "tickets": [
+          {
+            "name": "3",
+            "x": 1784,
+            "y": 27,
+            "width": 76,
+            "height": 34
+          }
+        ]
+      }
+    },
+    "max": {
+      "source": "inspect-123814.png",
+      "ocr_source": "ocr-123814.json",
+      "records": {
+        "full": [
+          {
+            "name": "3",
+            "x": 1750,
+            "y": 21,
+            "width": 119,
+            "height": 45
+          },
+          {
+            "name": "物资模式",
+            "x": 891,
+            "y": 56,
+            "width": 134,
+            "height": 46
+          },
+          {
+            "name": "自律准备",
+            "x": 891,
+            "y": 231,
+            "width": 136,
+            "height": 40
+          },
+          {
+            "name": "挑战目标",
+            "x": 1454,
+            "y": 261,
+            "width": 113,
+            "height": 46
+          },
+          {
+            "name": "自律作战次数",
+            "x": 881,
+            "y": 380,
+            "width": 158,
+            "height": 33
+          },
+          {
+            "name": "3",
+            "x": 949,
+            "y": 429,
+            "width": 18,
+            "height": 24
+          },
+          {
+            "name": "-",
+            "x": 633,
+            "y": 526,
+            "width": 38,
+            "height": 37
+          },
+          {
+            "name": "+",
+            "x": 1163,
+            "y": 526,
+            "width": 34,
+            "height": 35
+          },
+          {
+            "name": "1",
+            "x": 697,
+            "y": 536,
+            "width": 12,
+            "height": 15
+          },
+          {
+            "name": "3",
+            "x": 1119,
+            "y": 534,
+            "width": 18,
+            "height": 21
+          },
+          {
+            "name": "消耗3",
+            "x": 893,
+            "y": 608,
+            "width": 134,
+            "height": 33
+          },
+          {
+            "name": "取消",
+            "x": 740,
+            "y": 750,
+            "width": 66,
+            "height": 42
+          },
+          {
+            "name": "确认",
+            "x": 1151,
+            "y": 755,
+            "width": 62,
+            "height": 35
+          },
+          {
+            "name": "消耗",
+            "x": 1458,
+            "y": 912,
+            "width": 98,
+            "height": 27
+          },
+          {
+            "name": "自律",
+            "x": 1494,
+            "y": 964,
+            "width": 60,
+            "height": 37
+          },
+          {
+            "name": "挑战",
+            "x": 1740,
+            "y": 964,
+            "width": 60,
+            "height": 35
+          }
+        ],
+        "tickets": [
+          {
+            "name": "3",
+            "x": 1784,
+            "y": 27,
+            "width": 76,
+            "height": 34
+          }
+        ]
+      }
+    }
+  }
+}

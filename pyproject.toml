@@ -1,45 +1,22 @@
 [project]
 name = "ok-gf2"
-version = "0.1.0"
-description = "Girls' Frontline 2 game automation built on ok-script"
+version = "2.0.0"
+description = "Girls' Frontline 2 PC automation fork built on ok-script 3.x and PP-OCRv6"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "ok-script[qt]==3.0.19",
-    "pyappify[standalone]==1.0.23",
-    "onnxocr-ppocrv5==0.0.11",
-    "openvino==2026.0.0",
-    "opencv-python==4.12.0.88",
-    "numpy>=2.0.0",
-    "Pillow>=10.0.0",
-    "pycaw==20240210",
-    "psutil>=6.0.0",
-    "typing-extensions>=4.11.0",
-    "msgpack==1.1.0",
-    "cryptography>=43.0.0",
-    "requests>=2.32.3",
-    "pydirectinput==1.0.4",
-    "mouse==0.7.1",
-    "websockets>=13.0",
-    "json5>=0.9.0",
-    "pynput>=1.8.1",
-    "pyautogui>=0.9.54",
+    "ok-script[default,qt,ocr]==3.0.26",
+    "openvino-minimal==2026.5.1",
+    "opencv-python>=4.12.0.88",
 ]
 
 [dependency-groups]
 dev = [
-    "mcp==2.3.0",
-    "packaging>=24.0",
-    "playwright>=1.55,<2",
-    "polib>=1.2,<2",
-    "PyYAML>=6.0,<7",
     "ruff>=0.16,<1",
+    "pytest>=8.0",
 ]
 
 [tool.uv]
 package = false
-exclude-dependencies = [
-    { package = { name = "ok-script" }, dependencies = ["mcp"] },
-]
 override-dependencies = [
     "pywin32==311; sys_platform == 'win32'",
 ]
@@ -47,7 +24,7 @@ override-dependencies = [
 [tool.ruff]
 line-length = 120
 target-version = "py312"
-extend-exclude = ["ok_templates"]
+extend-exclude = ["ok_templates", "third_party", "dist", "build"]
 
 [tool.ruff.lint]
 allowed-confusables = ["，", "。", "；", "：", "（", "）", "、"]
@@ -67,4 +44,4 @@ ignore = [
 
 [tool.ruff.format]
 quote-style = "double"
-exclude = ["ok_templates"]
+exclude = ["ok_templates", "third_party", "dist", "build"]

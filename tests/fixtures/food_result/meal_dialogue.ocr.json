@@ -1,0 +1,55 @@
+{
+  "width": 1918,
+  "height": 1053,
+  "records": [
+    {
+      "name": "自动",
+      "confidence": 0.9988223314285278,
+      "x": 1638.0,
+      "y": 29.0,
+      "width": 98.0,
+      "height": 29.0
+    },
+    {
+      "name": "跳过",
+      "confidence": 0.9998975992202759,
+      "x": 1768.0,
+      "y": 27.0,
+      "width": 106.0,
+      "height": 35.0
+    },
+    {
+      "name": "1",
+      "confidence": 0.9994572997093201,
+      "x": 1271.0,
+      "y": 693.0,
+      "width": 20.0,
+      "height": 21.0
+    },
+    {
+      "name": "感觉还行。",
+      "confidence": 0.9976951479911804,
+      "x": 1405.0,
+      "y": 689.0,
+      "width": 105.0,
+      "height": 29.0
+    },
+    {
+      "name": "2",
+      "confidence": 0.9879788160324097,
+      "x": 1267.0,
+      "y": 759.0,
+      "width": 26.0,
+      "height": 27.0
+    },
+    {
+      "name": "整体不错。",
+      "confidence": 0.9766214489936829,
+      "x": 1405.0,
+      "y": 759.0,
+      "width": 101.0,
+      "height": 29.0
+    }
+  ],
+  "source": "2026-10-01 11:01:30.919 installed .20 meal failure; real ONNXPaddleOcr output, unrelated text omitted"
+}

@@ -1,0 +1,32 @@
+{
+  "width": 3838,
+  "height": 2133,
+  "item": "坍塌晶条",
+  "rect_format": "xywh",
+  "rect": [
+    825,
+    710,
+    705,
+    190
+  ],
+  "bounds_xyxy": [
+    825,
+    710,
+    1530,
+    900
+  ],
+  "resized": false,
+  "notes": "Unscaled top-left reward card. Bounds use exclusive right/bottom edges. Selected crop preserves the orange outline and the orange/white check at the card right.",
+  "selected": {
+    "file": "choice_selected_card.png",
+    "source": "build/pass-choice-20260927/captures/gf2-20260927T115615.485310Z.png",
+    "source_sha256": "61593c68ae22774c8012f78cd60a5a9a3bcebfc94f59f5b398670f9e386e727e",
+    "sha256": "5dfc3d6cad16019d2ccd3464d6d2172b026b830a76516d2c16d1c64e0142a460"
+  },
+  "unselected": {
+    "file": "choice_unselected_card.png",
+    "source": "dist/ok-gf2-fork-1.2.72.12-win-x64/app/screenshots/19-36-28.981_pass_daily_rewards_failed_original.png",
+    "source_sha256": "9267dd891ff5b66df19f2941125d6c79fe1cae74960131a573ee26ef4f6a5908",
+    "sha256": "22ec97fe2aed4f0119fd8efdeb8584aa84148622892b10102b8e8e9c5c1720b1"
+  }
+}

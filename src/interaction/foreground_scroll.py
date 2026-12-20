@@ -1,4 +1,4 @@
-"""Temporarily foreground the game for real wheel input, then restore the desktop."""
+"""Temporarily foreground the game for real wheel input, then restore desktop focus and cursor."""
 
 import ctypes
 import logging
@@ -10,7 +10,6 @@ import win32con
 import win32gui
 import win32process
 
-# Use the application's configured handlers so wheel diagnostics reach its log.
 logger = logging.getLogger("ok.foreground_scroll")
 
 _user32 = ctypes.WinDLL("user32", use_last_error=True)
@@ -26,7 +25,7 @@ def _get_cursor_clip():
 
 
 def mouse_buttons_down():
-    """Use physical button states, independent of swapped primary buttons."""
+    """Check physical mouse button states independent of swapped buttons."""
     return any(
         win32api.GetAsyncKeyState(key) & 0x8000
         for key in (
@@ -40,7 +39,7 @@ def mouse_buttons_down():
 
 
 def wait_for_mouse_release():
-    """Wait at most one second before touching a pointer used for a desktop drag."""
+    """Wait at most 1s before touching a cursor currently held by the user."""
     for _ in range(20):
         if not mouse_buttons_down():
             return
@@ -62,7 +61,7 @@ def _check_wheel_target(hwnd, position):
 
 
 def _foreground(hwnd):
-    """Verify foreground ownership; temporarily attach input queues if needed."""
+    """Bring hwnd to foreground, temporarily attaching thread input if required."""
     if win32gui.GetForegroundWindow() == hwnd:
         return
     try:
@@ -102,6 +101,7 @@ def _foreground(hwnd):
 
 
 def scroll_in_foreground(hwnd, x, y, scroll_amount):
+    """Send verified wheel notches inside hwnd client coordinates and restore desktop state."""
     if not scroll_amount:
         return
     if not win32gui.IsWindow(hwnd):
@@ -126,8 +126,6 @@ def scroll_in_foreground(hwnd, x, y, scroll_amount):
         if not (left <= x < right and top <= y < bottom):
             raise RuntimeError("滚动失败：鼠标位置不在游戏客户区内")
         position = win32gui.ClientToScreen(hwnd, (x, y))
-        # Keep physical mouse motion from moving the wheel target off the list.
-        # A one-pixel rectangle is held only for this short wheel sequence.
         cursor_clip = (*position, position[0] + 1, position[1] + 1)
         clip_changed = True
         win32api.ClipCursor(cursor_clip)
@@ -135,7 +133,7 @@ def scroll_in_foreground(hwnd, x, y, scroll_amount):
         time.sleep(0.1)
         delta = win32con.WHEEL_DELTA if scroll_amount > 0 else -win32con.WHEEL_DELTA
         logger.info("前台滚动开始：窗口=%s 客户区=(%s,%s) 格数=%s", hwnd, x, y, scroll_amount)
-        for _ in range(abs(scroll_amount)):
+        for _ in range(abs(int(scroll_amount))):
             if win32gui.GetForegroundWindow() != hwnd:
                 raise RuntimeError("滚动中游戏失去前台，停止发送滚轮")
             if mouse_buttons_down():
@@ -147,7 +145,6 @@ def scroll_in_foreground(hwnd, x, y, scroll_amount):
         time.sleep(0.15)
         logger.info("前台滚轮输入已发送：格数=%s", scroll_amount)
     finally:
-        # Release our confinement before returning control to another window.
         if clip_changed:
             try:
                 win32api.ClipCursor(previous_clip)
@@ -157,7 +154,6 @@ def scroll_in_foreground(hwnd, x, y, scroll_amount):
                     win32api.ClipCursor(None)
                 except Exception:
                     logger.warning("滚动结束后解除鼠标限制失败", exc_info=True)
-        # Restore only while we still own focus; respect a user's intervening switch.
         try:
             if (
                 previous_window != hwnd

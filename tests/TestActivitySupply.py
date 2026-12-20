@@ -1,457 +1,419 @@
-import ast
-import ctypes
-import ctypes.wintypes
-import re
-import unittest
+"""Supply flow contract with recorded stage-image strips and OCR frames."""
+
+from functools import lru_cache
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock
+import unittest
+from unittest.mock import Mock, patch
 
-source = Path(__file__).resolve().parents[1] / "src/tasks/daily/daily_activity_mixin.py"
-task_class = next(
-    node
-    for node in ast.parse(source.read_text(encoding="utf-8")).body
-    if isinstance(node, ast.ClassDef) and node.name == "DailyActivityMixin"
-)
-methods = [
-    node
-    for node in task_class.body
-    if isinstance(node, ast.FunctionDef)
-    and node.name
-    in (
-        "activities",
-        "_collect_supply_activities",
-        "_ensure_supply_menu",
-        "_open_supply_activity",
-        "_scroll_supply_menu",
-        "_claim_supply_activity",
-    )
-]
-namespace = {
-    "re": re,
-    "pop_ups": ["点击空白处关闭"],
-}
-exec(compile(ast.Module(body=methods, type_ignores=[]), str(source), "exec"), namespace)
+import cv2
+import numpy as np
+from ok import Box
+from ok.task.exceptions import TaskDisabledException
+
+from src.tasks.DailyTask import DailyTask
 
 
-class SupplyScreen:
-    activities = namespace["activities"]
-    _collect_supply_activities = namespace["_collect_supply_activities"]
-    _open_supply_activity = namespace["_open_supply_activity"]
-    _claim_supply_activity = namespace["_claim_supply_activity"]
-    _scroll_supply_menu = namespace["_scroll_supply_menu"]
-
-    def is_adb(self):
-        return False
-
-    def __init__(self, entries=None, remaining=None):
-        """Model init."""
-        self.entries = entries if entries is not None else {2: "情报补给", 4: "战前补给"}
-        self.remaining = remaining if remaining is not None else {"情报补给": 2, "战前补给": 1}
-        self.box = SimpleNamespace(_activities="entry", right="right", bottom="bottom")
-        self.menu_page = 5  # The game remembers where the user last scrolled.
-        self.width, self.height = 2560, 1600
-        self.hwnd = SimpleNamespace(hwnd=id(self))
-        self.foreground = False
-        self.activations = 0
-        self.restores = 0
-        self.physical_mouse = (1500, 800)
-        self.hover_mouse = None
-        self.ineffective_scrolls = []
-        self.selected = None
-        self.popup = False
-        self.page_ok = True
-        self.title_bounds = (0.345, 0.65, 0.495, 0.72)
-        self.restore_page = True
-        self.popup_ok = True
-        self.stuck_button = False
-        self.known_empty = True
-        self.empty_text = "已领取"
-        self.button_label = "领取"
-        self.claims = []
-        self.menu_checks = 0
-        self.scrolls = []
-        self.status = {}
-        self.info_set = lambda key, value: self.status.update({key: value})
-        self.log_info = Mock()
-        self._ensure_supply_menu = Mock(return_value=True)
-        self.sleep = Mock()
-        self.ensure_main = Mock()
-        self.executor = SimpleNamespace(interaction=SimpleNamespace(scroll=self.scroll))
-
-    def scroll(self, x, y, count):
-        """Model the public backend; native behavior is tested in TestForegroundScroll."""
-        previous_foreground, previous_cursor = self.foreground, self.physical_mouse
-        if not previous_foreground:
-            self.activations += 1
-        self.foreground = True
-        self.move_to((x, y))
-        try:
-            self.do_scroll(x, y, count)
-        finally:
-            self.move_to(previous_cursor)
-            self.foreground = previous_foreground
-            if not previous_foreground:
-                self.restores += 1
-
-    def do_scroll(self, x, y, count):
-        self.scroll_relative(x / self.width, y / self.height, count)
-
-    def move_to(self, point):
-        self.physical_mouse = point
-        self.hover_mouse = point
-
-    def box_of_screen(self, *bounds):
-        """用归一化边界标识侧栏识别区域。"""
-        return bounds
-
-    def tr(self, message):
-        """保持测试状态文案不变。"""
-        return message
-
-    def move_relative(self, x, y):
-        """记录虚拟悬停点以验证滚轮的目标区域。"""
-        self.hover_mouse = (int(self.width * x), int(self.height * y))
-
-    def scroll_relative(self, x, y, count):
-        """Model scroll relative."""
-        self.scrolls.append((x, y, count))
-        target = (int(self.width * x), int(self.height * y))
-        if not self.foreground or self.physical_mouse != target or self.hover_mouse != target:
-            self.ineffective_scrolls.append(count)
-            return
-        self.menu_page = 0 if count > 0 else self.menu_page + 1
-
-    def wait_click_ocr(self, *, match, box, **kwargs):
-        """仅在当前页面匹配入口或领取按钮时推进状态。"""
-        if box == "entry":
-            return True
-        if isinstance(box, tuple):
-            self.menu_checks += 1
-            entry = self.entries.get(self.menu_page, "")
-            if match.search(entry):
-                self.selected = entry
-                return True
-            return False
-        if box == "right" and self.remaining.get(self.selected, 0) and match.search(self.button_label):
-            self.claims.append(self.selected)
-            if not self.stuck_button:
-                self.remaining[self.selected] -= 1
-            self.popup = self.popup_ok
-            return True
-        return False
-
-    def wait_ocr(self, *, match, box, **kwargs):
-        """按当前补给页面、弹窗和领取状态提供证据。"""
-        if isinstance(match, list):
-            return self.popup
-        if self.page_ok and match.search(self.selected or ""):
-            bounds = (0.5, 0, 1, 1) if box == "right" else box
-            left, top, right, bottom = self.title_bounds
-            return bounds[0] <= left and bounds[1] <= top and bounds[2] >= right and bounds[3] >= bottom
-        return self.known_empty and not self.remaining.get(self.selected, 0) and bool(match.search(self.empty_text))
-
-    def wait_pop_up(self, **kwargs):
-        """关闭奖励弹窗并模拟返回补给页。"""
-        self.popup = False
-        self.page_ok = self.restore_page
+WIDTH, HEIGHT = 1918, 1053
 
 
-class ActivitySupplyTest(unittest.TestCase):
-    def test_screenshot_title_left_of_midpoint_is_claimed(self):
-        """正文标题在截图左半屏时仍能确认页面并领取。"""
-        # 现场 3840×2160 截图的正文标题边界，侧栏在 x < 0.23。
-        task = SupplyScreen()
-        task.selected = "战前补给"
-        self.assertIs(True, task._claim_supply_activity("战前补给"))
-        self.assertEqual(["战前补给"], task.claims)
-
-    def test_sidebar_title_alone_never_authorizes_claim(self):
-        """只匹配到侧栏入口时禁止点击正文领取按钮。"""
-        task = SupplyScreen()
-        task.selected = "战前补给"
-        task.title_bounds = (0.075, 0.36, 0.13, 0.40)
-        self.assertEqual("待核查", task._claim_supply_activity("战前补给"))
-        self.assertEqual([], task.claims)
-
-    def test_right_hand_supply_title_remains_supported(self):
-        """其他补给活动的右半屏标题继续支持领取。"""
-        task = SupplyScreen()
-        task.selected = "情报补给"
-        task.title_bounds = (0.65, 0.30, 0.80, 0.36)
-        self.assertIs(True, task._claim_supply_activity("情报补给"))
-        self.assertEqual(["情报补给", "情报补给"], task.claims)
-
-    def test_finds_hidden_entries_and_claims_both_time_slots(self):
-        """Verify finds hidden entries and claims both time slots."""
-        task = SupplyScreen()
-        self.assertIs(True, task.activities())
-        self.assertEqual(["情报补给", "情报补给", "战前补给"], task.claims)
-        self.assertEqual("已确认领取 2 次", task.status["情报补给"])
-        self.assertEqual(2, sum(count > 0 for _, _, count in task.scrolls))
-        self.assertGreater(task.menu_checks, 2)
-        self.assertEqual([], task.ineffective_scrolls)
-        self.assertFalse(task.foreground)
-        self.assertEqual((1500, 800), task.physical_mouse)
-        self.assertGreater(task.activations, 0)
-        self.assertEqual(task.activations, task.restores)
-        task.ensure_main.assert_called_once()
-
-    def test_absent_supply_events_are_bounded_and_skipped(self):
-        """Verify absent supply events are bounded and skipped."""
-        task = SupplyScreen(entries={})
-        self.assertIs(True, task.activities())
-        self.assertEqual(16, task.menu_checks)
-        self.assertEqual([], task.claims)
-        self.assertIn("未找到入口", task.status["情报补给"])
-        task.ensure_main.assert_called_once()
-
-    def test_focus_interruption_reactivates_for_wheel(self):
-        """A lost foreground must be reacquired before the next wheel event."""
-        task = SupplyScreen()
-        original = task.wait_click_ocr
-        interrupted = False
-        task.foreground = True
-
-        def click(**kwargs):
-            """Model click."""
-            nonlocal interrupted
-            result = original(**kwargs)
-            if isinstance(kwargs["box"], tuple) and not interrupted:
-                task.foreground = False
-                interrupted = True
-            return result
-
-        task.wait_click_ocr = click
-        self.assertIs(True, task.activities())
-        self.assertGreater(task.activations, 0)
-        self.assertEqual(task.activations, task.restores)
-        self.assertEqual([], task.ineffective_scrolls)
-
-    def test_already_foreground_does_not_switch_windows(self):
-        """前台游戏领取补给时不切换系统窗口。"""
-        task = SupplyScreen()
-        task.foreground = True
-        self.assertIs(True, task.activities())
-        self.assertEqual(0, task.activations)
-        self.assertEqual(0, task.restores)
-        self.assertTrue(task.foreground)
-
-    def test_optional_prewar_event_can_be_absent(self):
-        """战前补给缺席不影响已确认的情报补给领取。"""
-        task = SupplyScreen(entries={2: "情报补给"})
-        self.assertIs(True, task.activities())
-        self.assertEqual(["情报补给", "情报补给"], task.claims)
-        self.assertIn("未找到入口", task.status["战前补给"])
-
-    def test_intelligence_event_can_also_be_absent(self):
-        """Verify intelligence event can also be absent."""
-        task = SupplyScreen(entries={4: "战前补给"})
-        self.assertIs(True, task.activities())
-        self.assertEqual(["战前补给"], task.claims)
-        self.assertIn("跳过", task.status["情报补给"])
-
-    def test_unopened_activity_menu_stays_uncertain_and_never_searches(self):
-        """Verify unopened activity menu stays uncertain and never searches."""
-        task = SupplyScreen()
-        task._ensure_supply_menu.return_value = False
-        self.assertEqual("待核查", task.activities())
-        self.assertEqual(0, task.menu_checks)
-        self.assertEqual([], task.claims)
-
-    def test_wrong_page_never_clicks_a_claim_button(self):
-        """页面无法确认时不点击疑似领取按钮。"""
-        task = SupplyScreen()
-        task.page_ok = False
-        self.assertEqual("待核查", task.activities())
-        self.assertEqual([], task.claims)
-
-    def test_missing_popup_stops_without_repeating_uncertain_click(self):
-        """领取后弹窗缺失时停止重复操作并保留待核查。"""
-        task = SupplyScreen(entries={2: "情报补给"})
-        task.popup_ok = False
-        self.assertEqual("待核查", task.activities())
-        self.assertEqual(["情报补给"], task.claims)
-        self.assertIn("未确认奖励弹窗", task.status["情报补给"])
-
-    def test_already_claimed_is_never_clicked_as_claim(self):
-        """完整匹配领取按钮，排除已领取文字。"""
-        task = SupplyScreen(entries={2: "情报补给"}, remaining={"情报补给": 2})
-        task.button_label = "已领取"
-        task.wait_ocr = lambda *, match, **kwargs: (
-            not isinstance(match, list) and bool(match.search("情报补给") or match.search("已领取"))
-        )
-        self.assertIs(True, task.activities())
-        self.assertEqual([], task.claims)
-
-    def test_unrecognized_state_is_uncertain(self):
-        """无法识别按钮或领取状态时保留待核查。"""
-        task = SupplyScreen(entries={2: "情报补给"}, remaining={})
-        task.known_empty = False
-        self.assertEqual("待核查", task.activities())
-        self.assertIn("未识别", task.status["情报补给"])
-
-    def test_countdown_state_is_known_empty(self):
-        """领取冷却倒计时应视为已确认的不可领取状态。"""
-        task = SupplyScreen(entries={2: "情报补给"}, remaining={"情报补给": 0})
-        task.empty_text = "02:54:28后可领取"
-        self.assertIs(True, task.activities())
-        self.assertEqual([], task.claims)
-        self.assertEqual("已领取或未到领取时间", task.status["情报补给"])
-
-    def test_countdown_with_days_and_ocr_spacing_is_known_empty(self):
-        """带天数和 OCR 空格的倒计时也应确认冷却，且不点击领取。"""
-        for countdown in ("1天 02:54:28 后可领取", "1 天 02 : 54 : 28 后 可 领取"):
-            with self.subTest(countdown=countdown):
-                task = SupplyScreen(remaining={"情报补给": 0, "战前补给": 0})
-                task.empty_text = countdown
-                self.assertIs(True, task.activities())
-                self.assertEqual([], task.claims)
-                for reward_activity in ("情报补给", "战前补给"):
-                    self.assertEqual("已领取或未到领取时间", task.status[reward_activity])
-
-    def test_lost_page_after_popup_is_uncertain(self):
-        """奖励弹窗后页面丢失时停止后续领取。"""
-        task = SupplyScreen(entries={2: "情报补给"})
-        task.restore_page = False
-        self.assertEqual("待核查", task.activities())
-        self.assertEqual(["情报补给"], task.claims)
-
-    def test_persistent_button_does_not_loop_forever(self):
-        """领取按钮不消失时限制重复次数。"""
-        task = SupplyScreen(entries={2: "情报补给"})
-        task.stuck_button = True
-        self.assertEqual("待核查", task.activities())
-        self.assertEqual(10, len(task.claims))
-
-    def test_navigation_exception_still_restores_main(self):
-        """导航异常仍返回主页并传播原异常。"""
-        task = SupplyScreen()
-        task.scroll_relative = Mock(side_effect=RuntimeError("menu unavailable"))
-        with self.assertRaisesRegex(RuntimeError, "menu unavailable"):
-            task.activities()
-        task.ensure_main.assert_called_once()
-
-    def test_daily_run_continues_when_optional_supply_events_are_absent(self):
-        """Verify daily run continues when optional supply events are absent."""
-        from src.tasks.DailyTaskRunner import DailyTaskRunner
-        from tests.TestDailyTaskRunner import StubTask
-
-        task = StubTask({"活动情报补给": True})
-        supply = SupplyScreen(entries={})
-        runner = DailyTaskRunner(task, [("活动情报补给", supply.activities)])
-        runner.run()
-        self.assertEqual([], runner.task_status["uncertain"])
-        self.assertEqual(["活动情报补给"], runner.task_status["success"])
+def label(name, x, y):
+    return Box(round(x * WIDTH) - 30, round(y * HEIGHT) - 10, 60, 20, name=name)
 
 
-class SupplyMenuVerificationTest(unittest.TestCase):
-    def check_menu(self, menu, home=()):
-        """用实际匹配词过滤 OCR，避免桩忽略正则掩盖识别错误。"""
-        task = Mock()
-        task.box.right = "right"
-        task.box_of_screen.side_effect = lambda *args: args
-        task.wait_until.side_effect = lambda predicate, **kw: predicate()
-
-        def ocr(*, box, match):
-            """返回经过生产正则或主页匹配词筛选的识别框。"""
-            texts = home if box == "right" else menu
-            return [
-                SimpleNamespace(name=text)
-                for text in texts
-                if (any(word in text for word in match) if isinstance(match, list) else match.search(text))
-            ]
-
-        task.ocr.side_effect = ocr
-        return namespace["_ensure_supply_menu"](task), task
-
-    def test_spaced_supply_names_confirm_open_menu(self):
-        """入口名称带字间空格时仍能识别已打开的列表。"""
-        for name in ("情 报 补 给", "战 前 补 给"):
-            with self.subTest(name=name):
-                self.assertTrue(self.check_menu([name])[0])
-
-    def test_sidebar_headers_confirm_menu_without_optional_supplies(self):
-        """两个固定侧栏页签足以确认列表，不要求可选补给仍存在。"""
-        self.assertTrue(self.check_menu(["新手", "活动", "琥珀月光"])[0])
-        self.assertTrue(self.check_menu(["新 手", "活 动"])[0])
-
-    def test_arbitrary_chinese_text_does_not_confirm_menu(self):
-        """主页文字漏读时任意中文也不能充当列表证据。"""
-        self.assertFalse(self.check_menu(["任意文字"])[0])
-
-    def test_one_home_label_rejects_even_specific_menu_evidence(self):
-        """一个主页标签仍是反证，不能把点击失败报告成活动缺席。"""
-        for menu in (["任意文字"], ["情报补给"], ["新手", "活动"]):
-            with self.subTest(menu=menu):
-                result, task = self.check_menu(menu, ["整备室"])
-                self.assertFalse(result)
-                task.screenshot.assert_called_once_with("supply_menu_not_open")
-
-    def test_empty_or_single_generic_header_remains_uncertain(self):
-        """空白、单个活动按钮和多个主页标签均不能确认列表。"""
-        for menu, home in (([], []), (["活动"], []), (["新手"], []), (["情报补给"], ["招募", "活动层"])):
-            with self.subTest(menu=menu, home=home):
-                self.assertFalse(self.check_menu(menu, home)[0])
+@lru_cache(maxsize=2)
+def stage_image(selected=False):
+    frame = np.zeros((HEIGHT, WIDTH, 3), dtype=np.uint8)
+    name = 'activity_supply_selected.png' if selected else 'activity_supply_list.png'
+    strip = cv2.imread(str(Path(__file__).parent / 'images' / name))
+    if strip is None:
+        raise AssertionError('Recorded supply image strip missing')
+    frame[375:568] = strip
+    return frame
 
 
-class NativeHoverTest(unittest.TestCase):
-    def bridge(self):
-        """Model bridge."""
-        mouse_source = Path(__file__).resolve().parents[1] / "src/interaction/Mouse.py"
-        methods = [
-            node
-            for node in ast.parse(mouse_source.read_text(encoding="utf-8")).body
-            if isinstance(node, ast.FunctionDef) and node.name in ("run_at_window_pos", "run_in_window")
-        ]
-        state = {"foreground": 99, "mouse": (1500, 800)}
-        gui, user32 = Mock(), Mock()
-        gui.GetForegroundWindow.side_effect = lambda: state["foreground"]
-        gui.SetForegroundWindow.side_effect = lambda hwnd: state.update(foreground=hwnd)
-        gui.IsWindow.return_value = True
-        gui.ClientToScreen.side_effect = lambda hwnd, point: (point[0] + 50, point[1] + 80)
-
-        def cursor(pointer):
-            """读取模拟鼠标位置到 Win32 指针边界。"""
-            pointer._obj.x, pointer._obj.y = state["mouse"]
-
-        user32.GetCursorPos.side_effect = cursor
-        user32.SetCursorPos.side_effect = lambda x, y: state.update(mouse=(x, y))
-        bridge = {
-            "ctypes": ctypes,
-            "user32": user32,
-            "win32gui": gui,
-            "time": Mock(),
-            "active_and_send_mouse_delta": lambda hwnd, **kw: state.update(foreground=hwnd) or True,
-        }
-        exec(compile(ast.Module(body=methods, type_ignores=[]), str(mouse_source), "exec"), bridge)
-        return bridge, state
-
-    def test_game_is_foreground_and_physical_cursor_is_in_list_during_scroll(self):
-        """验证旧窗口桥接在作用域内移动并恢复鼠标。"""
-        bridge, state = self.bridge()
-        observed = []
-
-        def scroll():
-            """模拟滚动回调或滚动异常。"""
-            observed.append(state.copy())
-
-        bridge["run_in_window"](77, bridge["run_at_window_pos"], 77, scroll, 307, 960)
-        self.assertEqual([{"foreground": 77, "mouse": (357, 1040)}], observed)
-        self.assertEqual({"foreground": 99, "mouse": (1500, 800)}, state)
-
-    def test_scroll_exception_restores_physical_cursor_and_previous_window(self):
-        """验证旧窗口桥接遇到滚轮异常仍恢复状态。"""
-        bridge, state = self.bridge()
-
-        def scroll():
-            """模拟滚动回调或滚动异常。"""
-            raise RuntimeError("wheel failed")
-
-        with self.assertRaisesRegex(RuntimeError, "wheel failed"):
-            bridge["run_in_window"](77, bridge["run_at_window_pos"], 77, scroll, 307, 960)
-        self.assertEqual({"foreground": 99, "mouse": (1500, 800)}, state)
+def screen(boxes=(), *, selected=False):
+    return (list(boxes), stage_image(selected))
 
 
-if __name__ == "__main__":
+def home():
+    return screen([label('金翅雀与橄榄枝', .103, .158)])
+
+
+def event(name='金翅雀与橄榄枝'):
+    return screen([label(name, .188, .179), label('活动结束时间：2026.09.22/08:59', .117, .244),
+                   label('挑战模式', .543, .877), label('物资模式', .677, .877),
+                   label('剧情模式', .811, .877)])
+
+
+def stages(*, selected=False, balance='3', prefix='CF'):
+    boxes = [label('物资模式', .5, .074), label(prefix + '-1-3', .2151, .4858),
+             label(prefix + '-1-4', .4494, .4872),
+             label(prefix + '-1-5', .7164 if selected else .6835, .4872)]
+    if balance is not None:
+        boxes.append(label(balance, .964, .044))
+    if selected:
+        boxes += [label('挑战目标', .789, .244), label('消耗1', .7925, .878),
+                  label('自律', .7967, .9326), label('挑战', .924, .9326)]
+    return screen(boxes, selected=selected)
+
+
+def modal(count='1', cost='1', balance='3', *, extra=()):
+    boxes = [label('物资模式', .5, .074), label('自律准备', .5005, .238),
+             label('自律作战次数', .5, .377), label('取消', .405, .735),
+             label('确认', .615, .734), *extra]
+    if count is not None:
+        boxes.append(label(count, .4995, .418))
+    if cost is not None:
+        boxes.append(label('消耗' + cost, .5, .591))
+    if balance is not None:
+        boxes.append(label(balance, .9434, .042))
+    return screen(boxes, selected=True)
+
+
+def reward(*extra):
+    return screen([label('获得道具', .5, .108), label('点击空白处关闭', .5, .895), *extra])
+
+
+def sequence(*ending, balance='3', prefix='CF'):
+    return [home(), event(), stages(balance=balance, prefix=prefix),
+            stages(selected=True, balance=balance, prefix=prefix), modal(balance=balance),
+            modal(balance, '-' + balance, balance), modal(balance, '-' + balance, balance),
+            *(ending or (reward(), stages(balance='0', prefix=prefix)))]
+
+
+class SupplyFrames:
+    def __init__(self, frames):
+        self.frames = frames
+        self.index = -1
+        self.events = []
+        executor = SimpleNamespace(scene=None, method=SimpleNamespace(width=WIDTH, height=HEIGHT), frame=None,
+                                   device_manager=SimpleNamespace(supported_ratio=None))
+        self.task = DailyTask(executor, None)
+        self.task.config = dict(self.task.default_config)
+        self.task.ensure_main = Mock()
+        self.task.is_main = Mock(return_value=True)
+        self.task.next_frame = Mock(side_effect=self.advance)
+        self.task.ocr = Mock(side_effect=self.ocr)
+        self.task.click = Mock(side_effect=self.click)
+        self.task.back = Mock()
+        for name in ('sleep', 'info_set', 'log_error', 'log_info', 'screenshot'):
+            setattr(self.task, name, Mock())
+
+    def advance(self):
+        self.index += 1
+        self.task.executor.frame = self.frames[min(self.index, len(self.frames) - 1)][1]
+
+    def ocr(self, *, box=None, **_):
+        if self.index < 0:
+            raise AssertionError('OCR must follow a fresh frame')
+        boxes = self.frames[min(self.index, len(self.frames) - 1)][0]
+        return self.task.find_boxes(boxes, boundary=box)
+
+    def click(self, *args, **_):
+        target = args[0].name if isinstance(args[0], Box) else args
+        self.events.append((self.index, target))
+
+    def run(self):
+        return self.task.activity()
+
+    @property
+    def clicks(self):
+        return [target for _, target in self.events]
+
+
+class TestActivitySupply(unittest.TestCase):
+    def test_verified_stage_all_count_cost_tickets_reward_and_zero(self):
+        flow = SupplyFrames(sequence())
+        self.assertIs(flow.run(), True)
+        self.assertEqual(flow.clicks, ['金翅雀与橄榄枝', '物资模式', 'CF-1-5', '自律',
+                                       (.65, .517), '确认', '点击空白处关闭'])
+        self.assertEqual(flow.events[5][0], 6)
+        flow.task.info_set.assert_any_call('活动自律次数', 3)
+        self.assertEqual(flow.task.ensure_main.call_count, 2)
+        for evidence in ('activity_supply_max_verified', 'activity_supply_rewards', 'activity_supply_zero_tickets'):
+            flow.task.screenshot.assert_any_call(evidence)
+
+    def test_all_uses_current_balance_without_hardcoded_three_cap(self):
+        flow = SupplyFrames(sequence(balance='7'))
+        self.assertIs(flow.run(), True)
+        flow.task.info_set.assert_any_call('活动自律次数', 7)
+        self.assertEqual(flow.clicks.count((.65, .517)), 1)
+
+    def test_stage_identifier_prefix_is_not_hardcoded(self):
+        flow = SupplyFrames(sequence(prefix='ZX'))
+        self.assertIs(flow.run(), True)
+        self.assertIn('ZX-1-5', flow.clicks)
+
+    def test_home_must_be_confirmed_before_banner_click(self):
+        flow = SupplyFrames(sequence())
+        flow.task.is_main.return_value = False
+        self.assertIs(flow.run(), False)
+        self.assertEqual(flow.clicks, [])
+
+    def test_explicit_event_name_mismatch_does_not_enter_supplies(self):
+        flow = SupplyFrames(sequence())
+        flow.task.config['当前物资关卡名称'] = '其他活动'
+        self.assertIs(flow.run(), False)
+        self.assertEqual(flow.clicks, [])
+
+    def test_exact_configured_current_event_is_accepted(self):
+        flow = SupplyFrames(sequence())
+        flow.task.config['当前物资关卡名称'] = '金翅雀与橄榄枝'
+        self.assertIs(flow.run(), True)
+
+    def test_generic_event_or_story_button_does_not_authorize_navigation(self):
+        flow = SupplyFrames([home(), screen([label('物资模式', .677, .877), label('剧情模式', .8, .87)])])
+        self.assertIs(flow.run(), False)
+        self.assertEqual(flow.clicks, ['金翅雀与橄榄枝'])
+
+    def test_zero_ticket_on_known_supply_list_is_already_complete(self):
+        flow = SupplyFrames([home(), event(), stages(balance='0')])
+        self.assertIs(flow.run(), True)
+        self.assertEqual(flow.clicks, ['金翅雀与橄榄枝', '物资模式'])
+
+    def test_zero_ticket_needs_two_clear_list_frames(self):
+        flow = SupplyFrames([home(), event(), stages(balance='0'), stages(balance='1')])
+        self.assertIs(flow.run(), False)
+        self.assertEqual(flow.task.ensure_main.call_count, 1)
+
+    def test_zero_ticket_under_unknown_modal_is_not_complete(self):
+        boxes, frame = stages(balance='0')
+        flow = SupplyFrames([home(), event(), (boxes + [label('确认', .6, .73)], frame)])
+        self.assertIs(flow.run(), False)
+        self.assertEqual(flow.clicks, ['金翅雀与橄榄枝', '物资模式'])
+
+    def test_mode_label_and_zero_alone_are_not_a_supply_list(self):
+        flow = SupplyFrames([home(), event(), screen([label('物资模式', .5, .074), label('0', .964, .044)])])
+        self.assertIs(flow.run(), False)
+
+    def test_unknown_list_balance_never_opens_stage_or_sweep(self):
+        flow = SupplyFrames([home(), event(), stages(balance=None)])
+        self.assertIs(flow.run(), False)
+        self.assertEqual(flow.clicks, ['金翅雀与橄榄枝', '物资模式'])
+
+    def test_slow_ticket_crop_cannot_click_stage_after_timeout(self):
+        flow = SupplyFrames([home(), event(), stages(balance=None)])
+        now = [0]
+
+        def read(*, box=None, **kwargs):
+            if box is not None:
+                now[0] = 151
+                return [label('3', .964, .044)]
+            return flow.ocr(**kwargs)
+
+        flow.task.ocr.side_effect = read
+        with patch('src.tasks.ActivitySupplyMixin.time.monotonic', side_effect=lambda: now[0]):
+            self.assertIs(flow.run(), False)
+        self.assertEqual(flow.clicks, ['金翅雀与橄榄枝', '物资模式'])
+
+    def test_missing_checkmark_allows_bounded_probes_but_does_not_spend(self):
+        bad = stages()
+        flow = SupplyFrames([home(), event(), (bad[0], np.zeros_like(bad[1]))])
+        self.assertIs(flow.run(), False)
+        for stage in ('CF-1-5', 'CF-1-4', 'CF-1-3'):
+            self.assertEqual(flow.clicks.count(stage), 4)
+        self.assertNotIn('自律', flow.clicks)
+        self.assertNotIn('确认', flow.clicks)
+
+    def test_fresh_side_panel_can_open_preparation_without_cost_goals_or_selected_pointer(self):
+        boxes, _ = stages(selected=True)
+        boxes = [box for box in boxes if box.name not in ('消耗1', '挑战目标')]
+        frames = sequence()
+        frames[3] = (boxes + [label('消耗', .785, .875)], stage_image(False))
+        flow = SupplyFrames(frames)
+        flow.task._supply_selected = Mock(return_value=False)
+        self.assertIs(flow.run(), True)
+        self.assertEqual(flow.clicks.count('自律'), 1)
+        self.assertEqual(flow.clicks.count('确认'), 1)
+
+    def test_preexisting_sidebar_is_closed_before_any_sweep(self):
+        detail = stages(selected=True)
+        flow = SupplyFrames([home(), event(), detail, detail])
+        self.assertIs(flow.run(), False)
+        self.assertEqual(flow.clicks, ['金翅雀与橄榄枝', '物资模式'])
+        self.assertEqual(flow.task.back.call_count, 4)
+
+    def test_details_for_an_explicitly_different_stage_cannot_sweep(self):
+        boxes, frame = stages(selected=True)
+        boxes.append(label('CF-1-4', .81, .14))
+        flow = SupplyFrames([home(), event(), stages(), (boxes, frame)])
+        self.assertIs(flow.run(), False)
+        self.assertNotIn('自律', flow.clicks)
+        self.assertNotIn('确认', flow.clicks)
+
+    def test_no_sweep_on_one_stage_probes_another(self):
+        boxes, frame = stages(selected=True)
+        blocked = ([box for box in boxes if box.name != '自律'], frame)
+        detail = ([box for box in boxes if box.name != '挑战目标'] + [label('作战目标', .79, .244)], frame)
+        flow = SupplyFrames([home(), event(), stages(), *([blocked] * 5), stages(), stages(),
+                             detail, *sequence()[4:]])
+        self.assertIs(flow.run(), True)
+        self.assertIn('CF-1-5', flow.clicks)
+        self.assertIn('CF-1-4', flow.clicks)
+        self.assertEqual(flow.clicks.count('自律'), 1)
+        self.assertEqual(flow.clicks.count('确认'), 1)
+
+    def test_sweep_not_opening_preparation_tries_previous_bare_stage(self):
+        def bare_stage_screen(pair):
+            boxes, frame = pair
+            for box in boxes:
+                if box.name.startswith('CF-'):
+                    box.name = box.name[3:]
+            return boxes, np.zeros_like(frame)
+
+        detail = bare_stage_screen(stages(selected=True))
+        list_page = bare_stage_screen(stages())
+        flow = SupplyFrames([home(), event(), list_page, *([detail] * 6), list_page, list_page,
+                             detail, *sequence(reward(), bare_stage_screen(stages(balance='0')))[4:]])
+        self.assertIs(flow.run(), True)
+        attempts = [target for target in flow.clicks if target in ('1-3', '1-4', '1-5', '自律')]
+        self.assertEqual(attempts, ['1-5', '自律', '自律', '自律', '自律', '1-4', '自律'])
+        self.assertEqual(flow.clicks.count('确认'), 1)
+
+    def test_rejected_stage_cannot_be_retried_with_changed_prefix_or_later_stage(self):
+        flow = SupplyFrames([home()])
+        flow.task._supply_rejected_stages = {'XX-1-4'}
+        boxes, _ = stages()
+        boxes.append(label('1-2', .12, .486))
+        self.assertEqual(flow.task._supply_probe_stage(boxes).name, 'CF-1-3')
+
+    def test_verified_list_can_try_its_only_readable_stage_with_no_check(self):
+        layout, frame = stages()
+        layout = [box for box in layout if not box.name.startswith('CF-')]
+        layout.append(label('1-4', .44, .486))
+        flow = SupplyFrames([home(), event(), (layout, np.zeros_like(frame)), *sequence()[3:]])
+        self.assertIs(flow.run(), True)
+        self.assertIn('1-4', flow.clicks)
+        self.assertEqual(flow.clicks.count('确认'), 1)
+
+    def test_unrequested_preparation_cannot_authorize_all_or_confirm(self):
+        flow = SupplyFrames([home(), event(), stages(), modal()])
+        self.assertIs(flow.run(), False)
+        self.assertNotIn('自律', flow.clicks)
+        self.assertNotIn((.65, .517), flow.clicks)
+        self.assertNotIn('确认', flow.clicks)
+
+    def test_missing_or_malformed_modal_values_never_press_all_or_confirm(self):
+        for bad in (modal(count=None), modal(cost=None), modal(balance=None),
+                    modal(balance='100'), modal(count='0'), modal(cost='2')):
+            with self.subTest(labels=[box.name for box in bad[0]]):
+                flow = SupplyFrames([*sequence()[:4], bad])
+                self.assertIs(flow.run(), False)
+                self.assertNotIn((.65, .517), flow.clicks)
+                self.assertNotIn('确认', flow.clicks)
+
+    def test_ambiguous_ticket_balance_never_confirms(self):
+        bad = modal(extra=[label('9', .965, .044)])
+        flow = SupplyFrames([*sequence()[:4], bad])
+        self.assertIs(flow.run(), False)
+        self.assertNotIn('确认', flow.clicks)
+
+    def test_oversized_second_balance_cannot_be_ignored(self):
+        bad = modal(extra=[label('100', .965, .044)])
+        flow = SupplyFrames([*sequence()[:4], bad])
+        self.assertIs(flow.run(), False)
+        self.assertNotIn((.65, .517), flow.clicks)
+
+    def test_ambiguous_full_header_is_not_overridden_by_crop(self):
+        flow = SupplyFrames([screen()])
+        flow.task.ocr.return_value = [label('3', .964, .044)]
+        self.assertIsNone(flow.task._supply_tickets([label('3', .943, .04), label('9', .964, .044)]))
+        flow.task.ocr.assert_not_called()
+
+    def test_max_button_retries_are_bounded_when_counter_does_not_change(self):
+        flow = SupplyFrames([*sequence()[:5], modal()])
+        self.assertIs(flow.run(), False)
+        self.assertEqual(flow.clicks.count((.65, .517)), 4)
+        self.assertNotIn('确认', flow.clicks)
+
+    def test_cost_count_and_original_ticket_balance_must_agree(self):
+        for bad in (modal('3', '2', '3'), modal('2', '3', '3'), modal('3', '3', '2'),
+                    modal('4', '4', '4')):
+            with self.subTest(labels=[box.name for box in bad[0]]):
+                flow = SupplyFrames([*sequence()[:5], bad])
+                self.assertIs(flow.run(), False)
+                self.assertNotIn('确认', flow.clicks)
+
+    def test_confirmation_requires_two_current_matching_frames(self):
+        flow = SupplyFrames([*sequence()[:5], modal('3', '3'), modal('1', '1')])
+        self.assertIs(flow.run(), False)
+        self.assertNotIn('确认', flow.clicks)
+
+    def test_purchase_dialog_is_cancelled_without_any_refill(self):
+        flow = SupplyFrames([*sequence()[:5], modal(extra=[label('购买活动票券', .5, .50)])])
+        self.assertIs(flow.run(), False)
+        self.assertEqual(flow.clicks[-1], '取消')
+        self.assertNotIn('确认', flow.clicks)
+
+    def test_reward_popup_without_zero_balance_is_not_success(self):
+        flow = SupplyFrames(sequence(reward(), stages(selected=True, balance='1')))
+        self.assertIs(flow.run(), False)
+        self.assertEqual(flow.clicks.count('确认'), 1)
+
+    def test_reward_sidebar_is_closed_once_before_reading_zero_tickets(self):
+        flow = SupplyFrames(sequence(reward(), stages(selected=True, balance=None), stages(balance='0')))
+        self.assertIs(flow.run(), True)
+        flow.task.back.assert_called_once_with(after_sleep=0.5)
+        flow.task.screenshot.assert_any_call('activity_supply_result_detail')
+        self.assertEqual(flow.clicks.count('自律'), 1)
+        self.assertEqual(flow.clicks.count('确认'), 1)
+
+    def test_stuck_result_sidebar_retries_back_without_repeating_sweep(self):
+        flow = SupplyFrames(sequence(reward(), stages(selected=True, balance=None)))
+        self.assertIs(flow.run(), False)
+        self.assertEqual(flow.task.back.call_count, 4)
+        self.assertEqual(flow.clicks.count('自律'), 1)
+        self.assertEqual(flow.clicks.count('确认'), 1)
+
+    def test_different_stage_sidebar_is_not_closed_after_rewards(self):
+        flow = SupplyFrames(sequence(reward(), stages(selected=True, balance=None, prefix='ZX')))
+        self.assertIs(flow.run(), False)
+        flow.task.back.assert_not_called()
+
+    def test_settlement_sidebar_without_selection_marker_can_only_close_not_resubmit(self):
+        boxes, _ = stages(selected=True, balance=None)
+        flow = SupplyFrames(sequence(reward(), (boxes, stage_image(False))))
+        self.assertIs(flow.run(), False)
+        self.assertEqual(flow.task.back.call_count, 4)
+        self.assertEqual(flow.clicks.count('自律'), 1)
+        self.assertEqual(flow.clicks.count('确认'), 1)
+
+    def test_zero_without_reward_popup_is_not_success(self):
+        flow = SupplyFrames(sequence(stages(selected=True, balance='0')))
+        self.assertIs(flow.run(), False)
+
+    def test_unknown_page_after_reward_cannot_prove_zero(self):
+        flow = SupplyFrames(sequence(reward(), screen([label('0', .964, .044)])))
+        self.assertIs(flow.run(), False)
+
+    def test_gained_currency_in_reward_popup_is_not_mistaken_for_payment(self):
+        flow = SupplyFrames(sequence(reward(label('坍塌晶条', .5, .5)), stages(balance='0')))
+        self.assertIs(flow.run(), True)
+
+    def test_stuck_reward_closes_are_bounded(self):
+        flow = SupplyFrames(sequence(reward()))
+        self.assertIs(flow.run(), False)
+        self.assertEqual(flow.clicks.count('点击空白处关闭'), 3)
+
+    def test_cancellation_propagates_before_confirmation(self):
+        flow = SupplyFrames(sequence())
+        cancelled = TaskDisabledException()
+        flow.task.next_frame.side_effect = cancelled
+        with self.assertRaises(TaskDisabledException) as raised:
+            flow.run()
+        self.assertIs(raised.exception, cancelled)
+        self.assertEqual(flow.clicks, [])
+
+    def test_shape_match_rejects_red_rectangles_as_clear_stars(self):
+        boxes, frame = stages()
+        fake = np.zeros_like(frame)
+        for x in (1212, 1240, 1269):
+            fake[503:518, x:x + 21] = (0, 0, 255)
+        flow = SupplyFrames([screen()])
+        target = next(box for box in boxes if box.name == 'CF-1-5')
+        self.assertIsNone(flow.task._supply_star_group(fake, target))
+
+
+if __name__ == '__main__':
     unittest.main()

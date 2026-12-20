@@ -1,0 +1,33 @@
+{
+  "width": 3838,
+  "height": 2087,
+  "records": [
+    {
+      "name": "超过邮件最大存放上限，早期邮件将会自动删除",
+      "confidence": 0.9971554279327393,
+      "x": 2878.0,
+      "y": 102.0,
+      "width": 868.0,
+      "height": 53.0
+    },
+    {
+      "name": "删除已读",
+      "confidence": 0.9777758121490479,
+      "x": 236.0,
+      "y": 1932.0,
+      "width": 200.0,
+      "height": 69.0
+    },
+    {
+      "name": "领取全部",
+      "confidence": 0.9999613761901855,
+      "x": 736.0,
+      "y": 1932.0,
+      "width": 204.0,
+      "height": 69.0
+    }
+  ],
+  "source": "2026-10-02 .25 18-24-06.567_reward_邮件_failed_original.png; actual ONNX OCR",
+  "image_sha256": "497965b4a08db5d482e6e65e6a9b2a9f00d918c097d50b6297b054c89e02a935",
+  "note": "Final mailbox only: readable claim control, no reward/empty/close feedback; not proof of unclaimed attachments or a lost click."
+}

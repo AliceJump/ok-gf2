@@ -1,0 +1,88 @@
+{
+  "width": 3838,
+  "height": 2133,
+  "records": [
+    {
+      "name": "拂晓之光补给包",
+      "confidence": 0.9980940222740173,
+      "x": 1579.0,
+      "y": 506.0,
+      "width": 672.0,
+      "height": 117.0
+    },
+    {
+      "name": "坍塌晶条",
+      "confidence": 0.9896219372749329,
+      "x": 1015.0,
+      "y": 769.0,
+      "width": 208.0,
+      "height": 66.0
+    },
+    {
+      "name": "增域存量条T2",
+      "confidence": 0.9986182451248169,
+      "x": 1759.0,
+      "y": 776.0,
+      "width": 304.0,
+      "height": 55.0
+    },
+    {
+      "name": "数据链路",
+      "confidence": 0.9999653100967407,
+      "x": 2495.0,
+      "y": 769.0,
+      "width": 204.0,
+      "height": 66.0
+    },
+    {
+      "name": "大容量内存条",
+      "confidence": 0.9831503033638,
+      "x": 1019.0,
+      "y": 984.0,
+      "width": 296.0,
+      "height": 67.0
+    },
+    {
+      "name": "转录导体·序三",
+      "confidence": 0.979155957698822,
+      "x": 1755.0,
+      "y": 984.0,
+      "width": 324.0,
+      "height": 67.0
+    },
+    {
+      "name": "萨狄斯金",
+      "confidence": 0.9997729063034058,
+      "x": 2495.0,
+      "y": 984.0,
+      "width": 204.0,
+      "height": 67.0
+    },
+    {
+      "name": "请在以上奖励中选择1项",
+      "confidence": 0.9998727440834045,
+      "x": 1659.0,
+      "y": 1392.0,
+      "width": 512.0,
+      "height": 63.0
+    },
+    {
+      "name": "取消",
+      "confidence": 0.9921213388442993,
+      "x": 1487.0,
+      "y": 1533.0,
+      "width": 124.0,
+      "height": 71.0
+    },
+    {
+      "name": "开启",
+      "confidence": 0.9997367262840271,
+      "x": 2303.0,
+      "y": 1529.0,
+      "width": 124.0,
+      "height": 79.0
+    }
+  ],
+  "source": "build/pass-choice-20260927/captures/gf2-20260927T115615.485310Z.png",
+  "notes": "Recorded OCR from an already selected single supply box; only 开启, no page counter. Historical layout evidence, not the 2026-10-01 user failure."
+}
