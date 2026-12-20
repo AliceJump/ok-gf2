@@ -42,8 +42,13 @@ class PassChoiceRewardMixin:
         if not titles and not prompts:
             return boxes
         config = getattr(self, 'config', {})
-        names = ['坍塌晶条', config.get('标准武器自选', '野兔'), config.get('远行守护自选', '绝密手稿')]
-        target_pattern = fixed_pattern(*(name for name in names if isinstance(name, str) and name.strip()))
+        names = [
+            config.get('拂晓之光补给包奖励', '坍塌晶条'),
+            config.get('标准武器自选', '野兔'),
+            config.get('远行守护自选', '绝密手稿'),
+        ]
+        valid_names = [name for name in names if isinstance(name, str) and name.strip()]
+        target_pattern = fixed_pattern(*valid_names) if valid_names else fixed_pattern('坍塌晶条')
         groups = ((self.pass_choice_titles, (.28, .18, .74, .31)),
                   (prompt_pattern, prompt_region), (fixed_pattern('取消'), (.28, .69, .49, .80)),
                   (target_pattern, (.21, .31, .80, .63)))
@@ -227,16 +232,18 @@ class PassChoiceRewardMixin:
             return 'handled'
 
         config = getattr(self, 'config', {})
-        standard = config.get('标准武器自选', '野兔')
-        guardian = config.get('远行守护自选', '绝密手稿')
-        targets = self._pass_find(boxes, fixed_pattern('坍塌晶条'), (.21, .31, .80, .63))
-        desired = '坍塌晶条'
-        if not targets:
-            desired = guardian if title == '远行守护自选礼箱' else standard if title == '标准武器自选礼箱' else '坍塌晶条'
-            if not isinstance(desired, str) or not desired.strip():
-                return fail('自选武器名称为空，请填写巡录领奖设置')
-            desired = re.sub(r'\s+', '', desired)
-            targets = self._pass_find(boxes, fixed_pattern(desired), (.21, .31, .80, .63))
+        if title in ('拂晓之光补给包', '破晓天光补给包'):
+            desired = config.get('拂晓之光补给包奖励', '坍塌晶条')
+        elif title == '远行守护自选礼箱':
+            desired = config.get('远行守护自选', '绝密手稿')
+        elif title == '标准武器自选礼箱':
+            desired = config.get('标准武器自选', '野兔')
+        else:
+            return fail('未知自选礼包类型，未猜选奖励：' + title)
+        if not isinstance(desired, str) or not desired.strip():
+            return fail('自选奖励名称为空，请填写巡录领奖设置')
+        desired = re.sub(r'\s+', '', desired)
+        targets = self._pass_find(boxes, fixed_pattern(desired), (.21, .31, .80, .63))
         if len(targets) > 1:
             return fail('礼包目标名称不唯一：' + desired)
         self.sleep(.01)

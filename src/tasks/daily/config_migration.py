@@ -10,7 +10,7 @@ import os
 from pathlib import Path
 import tempfile
 
-from src.tasks.daily.defaults import DAILY_MODULE_DEFAULTS
+from src.tasks.daily.defaults import DAILY_MODULE_DEFAULTS, DAWN_SUPPLY_REWARDS
 
 
 ROUTINE_KEYS = {
@@ -19,7 +19,8 @@ ROUTINE_KEYS = {
     '活动物资': '活动自律',
     '巡录领奖': '大月卡',
 }
-LEGACY_KEYS = frozenset(ROUTINE_KEYS.values())
+PASS_DAWN_REWARD_KEY = '拂晓之光补给包奖励'
+LEGACY_KEYS = frozenset(ROUTINE_KEYS.values()) | frozenset((PASS_DAWN_REWARD_KEY,))
 
 
 class DailyConfigMigrationError(RuntimeError):
@@ -71,6 +72,12 @@ def _module_settings(module, legacy):
         settings['周常任务'] = False
         for key, old_key in ROUTINE_KEYS.items():
             settings[key] = legacy.get(old_key) is True
+    elif module == 'PassRewardTask' and PASS_DAWN_REWARD_KEY in legacy:
+        value = legacy[PASS_DAWN_REWARD_KEY]
+        normalized = value.strip() if isinstance(value, str) else ''
+        # Preserve an explicit known legacy preference; if invalid/unknown, leave
+        # empty so irreversible auto-confirmation refuses to guess.
+        settings[PASS_DAWN_REWARD_KEY] = normalized if normalized in DAWN_SUPPLY_REWARDS else ''
     return settings
 
 
@@ -118,7 +125,8 @@ def migrate_daily_configs(config_folder='configs'):
     # Existing module files remain authoritative even if the retired legacy
     # JSON has since become unreadable. Optional reward modules stay disabled;
     # automatic two-account execution uses the user's requested default true.
-    legacy = _read_legacy(legacy_path) if 'DailyRoutineTask' in missing else {}
+    needs_legacy = 'DailyRoutineTask' in missing or 'PassRewardTask' in missing
+    legacy = _read_legacy(legacy_path) if needs_legacy else {}
     created = []
     for module in missing:
         path = folder / (module + '.json')

@@ -1,6 +1,14 @@
 """Configuration defaults shared by daily modules and their startup migration."""
 
 WISHLIST_WEEKDAYS = ('周一', '周二', '周三', '周四', '周五', '周六', '周日')
+DAWN_SUPPLY_REWARDS = (
+    '坍塌晶条',
+    '数据链路',
+    '增域存量条T2',
+    '大容量内存条',
+    '转录导体·序三',
+    '萨狄斯金',
+)
 
 DAILY_ROUTINE_DEFAULTS = {
     '限时活动签到': True,
@@ -35,6 +43,7 @@ ACTIVITY_AREA_DEFAULTS = {
 NATIVE_LOOP_DEFAULTS = {}
 EVENT_SUPPLY_DEFAULTS = {'活动名称关键词': '', '未通关关卡自动挑战': False}
 PASS_REWARD_DEFAULTS = {
+    '拂晓之光补给包奖励': '坍塌晶条',
     '标准武器自选': '野兔',
     '远行守护自选': '绝密手稿',
 }

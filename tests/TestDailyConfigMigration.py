@@ -185,6 +185,29 @@ class TestDailyConfigMigration(unittest.TestCase):
         self.assertEqual(path.read_bytes(), raw)
         self.assertEqual(self.legacy.read_bytes(), legacy_bytes)
 
+    def test_legacy_dawn_supply_reward_preference_is_migrated_and_unknown_refuses_guess(self):
+        for index, (legacy_value, expected) in enumerate((
+            ('数据链路', '数据链路'),
+            ('  大容量内存条  ', '大容量内存条'),
+            ('坍塌晶条', '坍塌晶条'),
+            ('', ''),
+            (None, ''),
+            ('未知奖励', ''),
+            ({'secret': 'synthetic-secret'}, ''),
+        )):
+            with self.subTest(legacy_value=legacy_value):
+                folder = self.folder / f'dawn-{index}'
+                folder.mkdir()
+                (folder / 'DailyTask.json').write_text(
+                    json.dumps({'大月卡': True, '拂晓之光补给包奖励': legacy_value}, ensure_ascii=False),
+                    encoding='utf-8',
+                )
+                migrate_daily_configs(folder)
+                raw = (folder / 'PassRewardTask.json').read_text(encoding='utf-8')
+                self.assertNotIn('synthetic-secret', raw)
+                migrated = json.loads(raw)
+                self.assertEqual(migrated['拂晓之光补给包奖励'], expected)
+
     def test_restart_is_idempotent_and_preserves_new_user_choices(self):
         self.write_legacy({'活动层': True, '自主循环': True})
         migrate_daily_configs(self.folder)

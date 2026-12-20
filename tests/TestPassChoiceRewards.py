@@ -668,12 +668,27 @@ class TestPassChoiceRewards(unittest.TestCase):
         self.assertEqual(flow.clicked, ['坍塌晶条', '开启', '点击空白处关闭'])
 
     def test_empty_weapon_config_does_not_choose_default_or_scroll(self):
-        for title, field in ((STANDARD, '标准武器自选'), (GUARDIAN, '远行守护自选')):
+        for title, field in ((STANDARD, '标准武器自选'), (GUARDIAN, '远行守护自选'), (SUPPLY, '拂晓之光补给包奖励')):
             with self.subTest(field=field):
-                flow = ChoiceFlow([choice(title, ['野兔', '绝密手稿'])], config={field: ' '})
+                flow = ChoiceFlow([choice(title, ['坍塌晶条', '数据链路', '野兔', '绝密手稿'])], config={field: ' '})
                 self.assertIs(flow.run(), False)
                 self.assertEqual(flow.clicked, [])
                 flow.task.scroll_relative.assert_not_called()
+
+    def test_dawn_supply_respects_configured_preference_instead_of_forcing_collapse_piece(self):
+        for title in (SUPPLY, '破晓天光补给包'):
+            with self.subTest(title=title):
+                flow = ChoiceFlow([choice(title, ['坍塌晶条', '数据链路'])],
+                                  config={'拂晓之光补给包奖励': '数据链路'})
+                self.assertIs(flow.run(), True)
+                self.assertEqual(flow.clicked, ['数据链路', '开启', '点击空白处关闭'])
+
+        # Missing configured reward must stop without falling back to 坍塌晶条.
+        missing = ChoiceFlow([choice(SUPPLY, ['坍塌晶条', '萨狄斯金'])],
+                             config={'拂晓之光补给包奖励': '数据链路'})
+        self.assertIs(missing.run(), False)
+        self.assertEqual(missing.clicked, [])
+        missing.task.ensure_main.assert_not_called()
 
     def test_cancellation_before_input_propagates_without_opening_or_returning_home(self):
         for exception_type in (TaskDisabledException, FinishedException):

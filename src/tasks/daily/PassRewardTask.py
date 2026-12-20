@@ -3,7 +3,7 @@
 import time
 
 from src.tasks.daily.DailyModule import DailyModule
-from src.tasks.daily.defaults import PASS_REWARD_DEFAULTS
+from src.tasks.daily.defaults import DAWN_SUPPLY_REWARDS, PASS_REWARD_DEFAULTS
 from src.tasks.PassRewardMixin import PassRewardMixin
 
 
@@ -14,9 +14,16 @@ class PassRewardTask(PassRewardMixin, DailyModule):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.name = '巡录领奖'
-        self.description = '领取沿途行动与远航巡录奖励；自选补给优先坍塌晶条，武器按下方名称选择'
+        self.description = '领取沿途行动与远航巡录奖励；自选补给包与自选武器均按下方配置选择'
         self.default_config.update(PASS_REWARD_DEFAULTS)
+        self.config_type.update({
+            '拂晓之光补给包奖励': {
+                'type': 'drop_down',
+                'options': list(DAWN_SUPPLY_REWARDS),
+            },
+        })
         self.config_description.update({
+            '拂晓之光补给包奖励': '「拂晓之光补给包 / 破晓天光补给包」的自选奖励，默认坍塌晶条；从旧版升级时保留原配置',
             '标准武器自选': '紫色「标准武器自选礼箱」的武器名称，默认野兔；请填写游戏内完整名称',
             '远行守护自选': '金色「远行守护自选礼箱」的武器名称，默认绝密手稿；请填写游戏内完整名称',
         })

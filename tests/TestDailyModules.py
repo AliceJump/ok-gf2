@@ -955,6 +955,7 @@ class TestDailyModules(unittest.TestCase):
                 routine, area, native, supply, supplements, rewards = tasks
                 self.assertEqual(native.config, {})
                 self.assertEqual(rewards.config, PASS_REWARD_DEFAULTS)
+                rewards.config['拂晓之光补给包奖励'] = '数据链路'
                 rewards.config['标准武器自选'] = '测试紫色武器'
                 rewards.config['远行守护自选'] = '测试金色武器'
                 area.config['茶歇一刻'] = False
@@ -992,6 +993,7 @@ class TestDailyModules(unittest.TestCase):
                 self.assertIs(reloaded.get_task_by_class(DailyRoutineTask).config['邮件与免费礼包'], False)
                 self.assertEqual(reloaded.get_task_by_class(NativeLoopTask).config, {})
                 self.assertEqual(reloaded.get_task_by_class(PassRewardTask).config, {
+                    '拂晓之光补给包奖励': '数据链路',
                     '标准武器自选': '测试紫色武器', '远行守护自选': '测试金色武器',
                 })
                 self.assertEqual(old_path.read_bytes(), old_bytes)
