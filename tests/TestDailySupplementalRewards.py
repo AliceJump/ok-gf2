@@ -88,7 +88,12 @@ class TestDailySupplementalRewards(unittest.TestCase):
 
         scenario.children['supplemental_rewards'].execute_module.side_effect = supplement
         scenario.children['pass_rewards'].execute_module.side_effect = lambda: calls.append('pass') or True
-        scenario.task.switch_to_next_saved_account = Mock(side_effect=lambda: calls.append('switch') or True)
+        def switch_once():
+            calls.append('switch')
+            scenario.task._saved_account_list_exhausted = True
+            return True
+
+        scenario.task.switch_to_next_saved_account = Mock(side_effect=switch_once)
         self.assertTrue(scenario.task.execute_module())
         self.assertEqual(calls, ['mail', 'support', 'shop', 'pass', 'switch', 'mail', 'support', 'shop', 'pass'])
         scenario.task.switch_to_next_saved_account.assert_called_once_with()

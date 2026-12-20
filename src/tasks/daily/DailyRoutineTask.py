@@ -30,11 +30,12 @@ class DailyRoutineTask(DailyModule):
         'completed': '已确认完成', 'failed': '失败后跳过：结果未确认',
         'blocked': '未执行：当前状态无法安全继续', 'skipped': '已跳过',
     }
+    max_saved_accounts = 10
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.name = '一键日常'
-        self.description = '按顺序执行所选日常模块（首项限时活动签到与周常任务可按需开关），支持自动切换至另一个已保存账号'
+        self.description = '按顺序执行所选日常模块（首项限时活动签到与周常任务可按需开关），支持自动遍历登录列表内所有已保存账号'
         self.default_config.update(DAILY_ROUTINE_DEFAULTS)
         self.module_results = {}
         self.account_results = []
@@ -49,17 +50,21 @@ class DailyRoutineTask(DailyModule):
             '活动物资': '使用当前活动已有票券的最大数量；与活动区完成状态无依赖',
             '邮件与免费礼包': '可选补领邮件、助战奖励及每日/每周免费礼包，默认关闭；子项在对应任务中设置',
             '巡录领奖': '最后运行；所选前序核心日常均未完成则暂不领取，单独选择巡录时照常检查',
-            '自动切换账号': '默认开启；普通任务最多尝试3次，返航后跳过失败项继续下一账号；两账号各一次，运行中的循环或返航失败不强行切号',
+            '自动切换账号': '默认开启；自动遍历已保存登录列表内的全部账号（支持上下拖拽翻页，无新账号时自动结束）；普通任务最多尝试3次，运行中的循环或返航失败不强行切号',
         })
 
     def execute_module(self):
         self.account_results = []
         self._account_switch_status = 'skipped'
+        self._saved_account_visited_identities = set()
+        self._saved_account_visited_uids = set()
+        self._saved_account_list_exhausted = False
         for task in self._account_tasks():
             if '_current_account_uid' in vars(task):
                 task._current_account_uid = None
-        for key in ('账号1', '账号2', '自动切换账号'):
-            self.info.pop(key, None)
+        for key in list(self.info):
+            if key == '自动切换账号' or (isinstance(key, str) and key.startswith('账号') and key[2:].isdigit()):
+                self.info.pop(key, None)
         selected = {option: self.config.get(option) is True for _, option, _ in self.modules}
         auto_switch = self.config.get('自动切换账号') is True
         if self._execute_account(1, selected, auto_switch=auto_switch) is not True:
@@ -71,38 +76,60 @@ class DailyRoutineTask(DailyModule):
             return False
         if not auto_switch or not any(selected.values()):
             return True
-        # Ordinary failures have already exhausted bounded retries and returned
-        # home. Active inputs or an unresolved loop still forbid account changes.
-        self.sleep(0.01)
-        self._check_account_inputs_released()
-        self._account_switch_status = 'failed'
-        self.info_set('自动切换账号', '正在切换至另一个已保存账号')
+
+        account_index = 1
+        completed = True
         try:
-            if self.switch_to_next_saved_account() is not True:
-                return False
-            self._account_switch_status = 'completed'
+            while account_index < self.max_saved_accounts:
+                if getattr(self, '_saved_account_list_exhausted', False) is True:
+                    break
+                # Ordinary failures have already exhausted bounded retries and returned
+                # home. Active inputs or an unresolved loop still forbid account changes.
+                self.sleep(0.01)
+                self._check_account_inputs_released()
+                self._account_switch_status = 'failed'
+                self.info_set('自动切换账号', '正在切换至下一个未执行的已保存账号')
+                try:
+                    switch_result = self.switch_to_next_saved_account()
+                    if switch_result == 'no_more_accounts':
+                        self._account_switch_status = 'completed'
+                        self._saved_account_list_exhausted = True
+                        break
+                    if switch_result is not True:
+                        return False
+                    self._account_switch_status = 'completed'
+                finally:
+                    if self._account_switch_status == 'failed':
+                        self.info_set('自动切换账号', f'未确认切换成功，不执行账号{account_index + 1}')
+                switched_uid = getattr(self, '_current_account_uid', None)
+                self._reset_account_state_after_switch()
+                if switched_uid:
+                    for task in self._account_tasks():
+                        task._current_account_uid = switched_uid
+                account_index += 1
+                self.sleep(0.01)
+                self.info_set('自动切换账号', f'已切换；正在执行账号{account_index}')
+                completed = self._execute_account(account_index, selected, auto_switch=auto_switch)
+                if not completed:
+                    break
         finally:
-            if self._account_switch_status == 'failed':
-                self.info_set('自动切换账号', '未确认切换成功，不执行第二个账号')
-        switched_uid = getattr(self, '_current_account_uid', None)
-        self._reset_account_state_after_switch()
-        if switched_uid:
-            for task in self._account_tasks():
-                task._current_account_uid = switched_uid
-        self.sleep(0.01)
-        self.info_set('自动切换账号', '已切换；正在执行账号2，结束后不再切换')
-        try:
-            completed = self._execute_account(2, selected, auto_switch=auto_switch)
-        finally:
-            self._aggregate_account_results()
+            if len(self.account_results) > 1:
+                self._aggregate_account_results()
+
+        total = len(self.account_results)
         if not completed:
-            message = '账号2未安全结束，不再切换'
+            message = f'账号{account_index}未安全结束，不再切换'
+        elif total == 1:
+            message = '已保存账号列表无更多账号，流程已结束'
         elif self._incomplete_modules():
-            message = '两账号流程已结束，部分任务失败或跳过，不再切换'
+            prefix = '两账号' if total == 2 else f'全部{total}个账号'
+            message = f'{prefix}流程已结束，部分任务失败或跳过，不再切换'
         elif any(account['skip_details'] for account in self.account_results):
-            message = '两账号流程已结束，部分项目已跳过，不再切换'
+            prefix = '两账号' if total == 2 else f'全部{total}个账号'
+            message = f'{prefix}流程已结束，部分项目已跳过，不再切换'
         else:
-            message = '两账号均已完成，不再切换'
+            prefix = '两账号' if total == 2 else f'全部{total}个账号'
+            message = f'{prefix}均已完成，不再切换'
         self.info_set('自动切换账号', message)
         return completed
 
@@ -449,9 +476,12 @@ class DailyRoutineTask(DailyModule):
             if self._account_switch_status == 'failed':
                 incomplete.append('自动切换账号')
             raise RuntimeError('日常未完成：' + '、'.join(incomplete))
+        total = len(self.account_results)
         incomplete = any(status in ('failed', 'blocked') for status in self.module_results.values())
         if incomplete:
-            prefix = '两个账号流程已结束' if len(self.account_results) == 2 else '日常流程已结束'
+            prefix = ('两个账号流程已结束' if total == 2
+                      else f'全部{total}个账号流程已结束' if total > 2
+                      else '日常流程已结束')
             self.log_info(prefix + '，部分任务失败或跳过，请查看任务信息', notify=True)
             return
         if any(account['skip_details'] for account in self.account_results):
@@ -459,6 +489,12 @@ class DailyRoutineTask(DailyModule):
             return
         ran_any = (any(status == 'completed' for status in self.module_results.values())
                    or any(account.get('module_details') for account in self.account_results))
-        message = ('两个账号的所选日常模块已完成' if len(self.account_results) == 2
-                   else '所选日常模块已完成') if ran_any else '未选择日常模块'
+        if not ran_any:
+            message = '未选择日常模块'
+        elif total == 2:
+            message = '两个账号的所选日常模块已完成'
+        elif total > 2:
+            message = f'全部{total}个账号的所选日常模块已完成'
+        else:
+            message = '所选日常模块已完成'
         self.log_info(message, notify=True)

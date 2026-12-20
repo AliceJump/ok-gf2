@@ -163,6 +163,7 @@ class TestWeeklyTaskScheduling(unittest.TestCase):
         def switch_account():
             active_uid[0] = '10000102' if active_uid[0] == '10000101' else '10000101'
             routine._current_account_uid = active_uid[0]
+            routine._saved_account_list_exhausted = True
             return True
 
         routine.switch_to_next_saved_account = Mock(side_effect=switch_account)
@@ -241,6 +242,7 @@ class TestWeeklyTaskScheduling(unittest.TestCase):
         def switch_account():
             active_uid[0] = '10000102' if active_uid[0] == '10000101' else '10000101'
             routine._current_account_uid = active_uid[0]
+            routine._saved_account_list_exhausted = True
             return True
 
         routine.switch_to_next_saved_account = Mock(side_effect=switch_account)

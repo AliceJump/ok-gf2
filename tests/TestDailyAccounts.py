@@ -16,12 +16,23 @@ from src.tasks.daily.defaults import DAILY_ROUTINE_DEFAULTS
 
 
 class TestDailyAccounts(unittest.TestCase):
-    def scenario(self, **kwargs):
+    def scenario(self, *, total_accounts=2, **kwargs):
         scenario = RoutineScenario(**kwargs)
         scenario.task.config['自动切换账号'] = True
         scenario.parent_config_values = deepcopy(scenario.task.config)
-        scenario.task.switch_to_next_saved_account = Mock(
-            side_effect=lambda: scenario.events.append(('switch', 1)) or True)
+        switched = [0]
+
+        def switch():
+            if switched[0] + 1 >= total_accounts:
+                scenario.task._saved_account_list_exhausted = True
+                return 'no_more_accounts'
+            switched[0] += 1
+            scenario.events.append(('switch', switched[0]))
+            if switched[0] + 1 >= total_accounts:
+                scenario.task._saved_account_list_exhausted = True
+            return True
+
+        scenario.task.switch_to_next_saved_account = Mock(side_effect=switch)
         return scenario
 
     def scripted_outcomes(self, scenario, module_id, outcomes):
@@ -286,10 +297,41 @@ class TestDailyAccounts(unittest.TestCase):
         scenario = self.scenario()
         def switch():
             scenario.task.config['活动物资'] = False
+            scenario.task._saved_account_list_exhausted = True
             return True
         scenario.task.switch_to_next_saved_account.side_effect = switch
         self.assertTrue(scenario.task.execute_module())
         self.assertEqual(scenario.executed, list(MODULE_IDS) * 2)
+
+    def test_three_accounts_traverse_all_and_stop_when_no_more_accounts(self):
+        scenario = self.scenario(total_accounts=3)
+        # Also exercise the explicit 'no_more_accounts' return path on the 3rd check.
+        calls = [0]
+
+        def switch():
+            calls[0] += 1
+            if calls[0] <= 2:
+                scenario.events.append(('switch', calls[0]))
+                return True
+            return 'no_more_accounts'
+
+        scenario.task.switch_to_next_saved_account.side_effect = switch
+        scenario.task.run()
+        self.assertEqual(scenario.executed, list(MODULE_IDS) * 3)
+        self.assertEqual(len(scenario.task.account_results), 3)
+        self.assertEqual([entry['status'] for entry in scenario.task.account_results],
+                         ['completed', 'completed', 'completed'])
+        for key in ('账号1', '账号2', '账号3'):
+            self.assertIn(key, scenario.task.info)
+        scenario.task.log_info.assert_called_once_with('全部3个账号的所选日常模块已完成', notify=True)
+
+    def test_single_saved_account_finishes_cleanly_when_no_more_accounts(self):
+        scenario = self.scenario(total_accounts=1)
+        scenario.task.run()
+        self.assertEqual(scenario.executed, list(MODULE_IDS))
+        self.assertEqual(len(scenario.task.account_results), 1)
+        self.assertIn('无更多账号', scenario.task.info['自动切换账号'])
+        scenario.task.log_info.assert_called_once_with('所选日常模块已完成', notify=True)
 
     def test_failed_switch_cannot_report_daily_success_or_start_second_account(self):
         for outcome in (False, None, 1, 'completed'):

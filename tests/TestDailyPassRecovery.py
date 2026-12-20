@@ -179,7 +179,12 @@ class TestDailyPassRecovery(unittest.TestCase):
         child._pass_choice_cancel_control.side_effect = [cancel_box(), None] * 3
         child.click.side_effect = lambda *args, **kwargs: events.append('cancel')
         child.ensure_main.side_effect = lambda: events.append('home') or True
-        scenario.task.switch_to_next_saved_account.side_effect = lambda: events.append('switch') or True
+        def switch_once():
+            events.append('switch')
+            scenario.task._saved_account_list_exhausted = True
+            return True
+
+        scenario.task.switch_to_next_saved_account.side_effect = switch_once
 
         scenario.task.run()
 

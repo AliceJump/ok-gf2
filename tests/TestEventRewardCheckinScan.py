@@ -468,7 +468,12 @@ class TestGenericActivityCheckinFlow(unittest.TestCase):
         task = scenario.task
         task.config['自动切换账号'] = True
         task.log_warning = Mock()
-        task.switch_to_next_saved_account = Mock(side_effect=lambda: scenario.events.append(('switch', 1)) or True)
+        def switch_once():
+            scenario.events.append(('switch', 1))
+            task._saved_account_list_exhausted = True
+            return True
+
+        task.switch_to_next_saved_account = Mock(side_effect=switch_once)
         child = scenario.children[CHECKIN_SCAN_MODULE]
         scan_results = iter([
             {'scanned': True, 'claimed': [], 'warnings': ['荣光议程：点击卡片 03 后未确认奖励弹窗，已跳过'],

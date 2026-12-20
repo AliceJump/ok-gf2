@@ -19,6 +19,7 @@ class SavedAccountLoginRequired(RuntimeError):
 class SavedAccountMixin:
     saved_account_timeout = 180
     saved_account_attempts = 4
+    saved_account_max_drags = 8
 
     def reset_saved_login_attempts(self):
         # Never clear the expected account when ensure_main starts/finishes.
@@ -177,21 +178,24 @@ class SavedAccountMixin:
             boxes = self._saved_read(deadline)
         raise RuntimeError('退出账号后未出现已保存账号列表，未确认切换')
 
-    def _saved_selection_counts(self, panel, original):
+    def _saved_selection_counts(self, panel, original, *, visited=None):
         entries = panel.entries if panel is not None else ()
+        visited_set = set(visited or ())
+        if original is not None:
+            visited_set.add(original)
         return {
             'selected_seen': panel is not None and panel.selected is not None,
             'expanded': panel is not None and panel.expanded,
             'row_count': len(entries),
             'unique_count': len({row.identity for row in entries}),
             'original_matches': sum(row.identity == original for row in entries),
-            'candidate_count': sum(row.identity != original for row in entries),
+            'candidate_count': sum(row.identity not in visited_set for row in entries),
         }
 
-    def _saved_selection_failure(self, panel, original):
+    def _saved_selection_failure(self, panel, original, *, visited=None):
         # Values never leave local comparison. Logs contain only recognition
         # counts; the local screenshot is private diagnostic evidence.
-        self.log_info('账号列表识别失败：' + str(self._saved_selection_counts(panel, original)))
+        self.log_info('账号列表识别失败：' + str(self._saved_selection_counts(panel, original, visited=visited)))
         try:
             self.screenshot('saved_account_selection_failed')
         except (TaskDisabledException, FinishedException):
@@ -199,10 +203,31 @@ class SavedAccountMixin:
         except Exception:
             self.log_info('账号列表失败截图未能保存，保留原错误')
 
-    def _saved_select_other(self, panel, deadline, budget):
+    def _saved_drag_dropdown(self, deadline, *, direction='down'):
+        """Drag inside the safe left text area (x=0.45), far from the delete X (~0.70)."""
+        self._saved_check(deadline)
+        if direction == 'down':
+            self.swipe_relative(.45, .66, .45, .50, duration=.45, settle_time=.15)
+        else:
+            self.swipe_relative(.45, .50, .45, .66, duration=.45, settle_time=.15)
+        self.sleep(.5)
+
+    def _saved_collapse_dropdown(self, deadline):
+        """Gently collapse the dropdown when finishing with no more accounts."""
+        try:
+            self._saved_check(deadline)
+            self.click(.70, .405, after_sleep=.5)
+        except (TaskDisabledException, FinishedException):
+            raise
+        except Exception:
+            pass
+
+    def _saved_select_other(self, panel, deadline, budget, *, visited_identities=None):
         state = {'panel': panel, 'original': None}
         try:
-            return self._saved_select_other_observations(panel, deadline, budget, state)
+            return self._saved_select_other_observations(
+                panel, deadline, budget, state, visited_identities=visited_identities
+            )
         except (TaskDisabledException, FinishedException):
             raise
         except SavedAccountLoginRequired:
@@ -210,14 +235,23 @@ class SavedAccountMixin:
             # that page to the user instead of collecting its screenshot.
             raise
         except RuntimeError:
-            self._saved_selection_failure(state['panel'], state['original'])
+            self._saved_selection_failure(state['panel'], state['original'], visited=visited_identities)
             raise
 
-    def _saved_select_other_observations(self, panel, deadline, budget, state):
+    def _saved_select_other_observations(self, panel, deadline, budget, state, *, visited_identities=None):
         original = expected = None
+        visited = set(visited_identities or ())
+        seen_order = []
+        seen = set()
         last_counts = None
+        no_new_drags = 0
+        down_drags = 0
+        up_drags = 0
         saw_incomplete_list = False
-        for attempt in range(40):
+        exhausted_list = False
+        seeking_target_up = False
+        max_attempts = 80
+        for attempt in range(max_attempts):
             state['panel'] = panel
             self._saved_check(deadline)
             if panel is not None:
@@ -227,49 +261,105 @@ class SavedAccountMixin:
                     if original is None:
                         original = panel.selected.identity
                         state['original'] = original
+                        visited.add(original)
                     if expected is not None and not panel.expanded:
                         if panel.selected.identity == expected:
                             if panel.login is not None:
                                 self._saved_account_expected_identity = expected
+                                self._saved_account_selected_identity = expected
+                                self._saved_account_list_exhausted = exhausted_list
                                 # The shared first-login handler owns every
                                 # login click and its four-attempt budget.
                                 # ensure_main re-observes this modal before
                                 # submitting the now-verified target account.
-                                return
+                                return 'selected'
                             # A selected row can render before the red login
                             # action. Wait for that action; do not reopen the
                             # dropdown and consume the selection retry budget.
                             self.sleep(.5)
-                            if attempt < 39:
+                            if attempt < max_attempts - 1:
                                 boxes = self._saved_read(deadline)
                                 panel = saved_account_panel(boxes, self.width, self.height)
                             continue
                         if panel.selected.identity not in (original, expected):
                             raise RuntimeError('选中账号出现意外变化，未点击登录')
                     if panel.expanded:
-                        identities = {row.identity for row in panel.entries}
-                        others = [row for row in panel.entries if row.identity != original]
-                        counts = self._saved_selection_counts(panel, original)
+                        counts = self._saved_selection_counts(panel, original, visited=visited)
                         if counts != last_counts:
                             self.log_info('账号列表观察：' + str(counts))
                             last_counts = counts
-                        if (len(panel.entries) != 2 or len(identities) != 2
-                                or counts['original_matches'] != 1 or len(others) != 1):
-                            # Expansion/recognition may reveal time rows before
-                            # identities, or miss either account temporarily.
-                            # Observe again without selecting or reopening. A
-                            # lone other account never authorizes a selection.
+                        if not panel.entries:
+                            saw_incomplete_list = True
+                            self.sleep(.5)
+                        elif original not in seen and original not in {row.identity for row in panel.entries}:
+                            # Right after expanding from the top of the list, wait until
+                            # the just-logged-out account is confirmed visible before
+                            # dragging or selecting to avoid partial-frame OCR guesses.
                             saw_incomplete_list = True
                             self.sleep(.5)
                         else:
-                            if expected is None:
-                                expected = others[0].identity
-                            if others[0].identity != expected:
-                                raise RuntimeError('账号列表变化，已停止选择')
-                            self._saved_click(others[0].target, '选择另一账号', budget, deadline)
+                            for row in panel.entries:
+                                if row.identity not in seen:
+                                    seen.add(row.identity)
+                                    seen_order.append(row.identity)
+                            unvisited_seen = [ident for ident in seen_order if ident not in visited]
+                            unvisited_rows = [row for row in panel.entries if row.identity not in visited]
+
+                            if expected is not None:
+                                matches = [row for row in panel.entries if row.identity == expected]
+                                if matches:
+                                    seeking_target_up = False
+                                    self._saved_click(matches[0].target, '选择另一账号', budget, deadline)
+                                elif seeking_target_up and up_drags < self.saved_account_max_drags:
+                                    up_drags += 1
+                                    self._saved_drag_dropdown(deadline, direction='up')
+                                else:
+                                    raise RuntimeError('账号列表变化，已停止选择')
+                            elif len(unvisited_seen) >= 2 and unvisited_rows:
+                                # At least two unvisited accounts exist, so more accounts remain
+                                # after this one; pick the first visible unvisited row right away.
+                                expected = unvisited_rows[0].identity
+                                exhausted_list = False
+                                self._saved_click(unvisited_rows[0].target, '选择另一账号', budget, deadline)
+                            elif no_new_drags < 2 and down_drags < self.saved_account_max_drags:
+                                # Probe downward by dragging like a touch list; bounce-back with
+                                # no new identities twice confirms we reached the bottom.
+                                down_drags += 1
+                                before = set(seen)
+                                self._saved_drag_dropdown(deadline, direction='down')
+                                boxes = self._saved_read(deadline)
+                                panel = saved_account_panel(boxes, self.width, self.height)
+                                if panel is not None and panel.expanded and panel.entries:
+                                    after_ids = {row.identity for row in panel.entries}
+                                    if after_ids <= before:
+                                        no_new_drags += 1
+                                    else:
+                                        no_new_drags = 0
+                                continue
+                            else:
+                                if not unvisited_seen:
+                                    if no_new_drags < 2:
+                                        raise RuntimeError('拖拽账号列表超过上限仍未确认列表底部，未继续切换')
+                                    self._saved_collapse_dropdown(deadline)
+                                    self._saved_account_list_exhausted = True
+                                    return 'no_more_accounts'
+                                if unvisited_rows:
+                                    expected = unvisited_rows[0].identity
+                                    exhausted_list = (no_new_drags >= 2 and len(unvisited_seen) == 1)
+                                    self._saved_click(unvisited_rows[0].target, '选择另一账号', budget, deadline)
+                                else:
+                                    # The remaining unvisited account scrolled above the viewport.
+                                    expected = unvisited_seen[0]
+                                    exhausted_list = (no_new_drags >= 2 and len(unvisited_seen) == 1)
+                                    seeking_target_up = True
+                                    if up_drags < self.saved_account_max_drags:
+                                        up_drags += 1
+                                        self._saved_drag_dropdown(deadline, direction='up')
+                                    else:
+                                        raise RuntimeError('未能向上拖拽回到待切换账号，未点击登录')
                     else:
                         # Arrow is inside the strongly identified summary
-                        # row; no scrolling or delete-row coordinates.
+                        # row; no delete-row coordinates.
                         self._saved_check(deadline)
                         count = budget.get('展开账号列表', 0)
                         if count >= self.saved_account_attempts:
@@ -280,12 +370,12 @@ class SavedAccountMixin:
                     self.sleep(.5)
             else:
                 self.sleep(.5)
-            if attempt < 39:
+            if attempt < max_attempts - 1:
                 boxes = self._saved_read(deadline)
                 panel = saved_account_panel(boxes, self.width, self.height)
         if saw_incomplete_list:
-            raise RuntimeError('多次观察仍未发现唯一的另一个已保存账号，未能确认选中了另一个账号，未点击登录')
-        raise RuntimeError('未能确认选中了另一个已保存账号，未点击登录')
+            raise RuntimeError('多次观察仍未发现有效的已保存账号列表，未点击登录')
+        raise RuntimeError('未能确认选中下一个已保存账号，未点击登录')
 
     def identify_current_account_uid(self, timeout=30):
         """Read and cache the active PC account UID without logging its value."""
@@ -307,12 +397,24 @@ class SavedAccountMixin:
         self._current_account_uid = uid
         return uid
 
-    def switch_to_next_saved_account(self):
+    def switch_to_next_saved_account(self, *, visited_identities=None, visited_uids=None):
         if self.is_adb():
             raise RuntimeError('自动切换账号仅支持 PC 已保存账号登录')
+        if visited_identities is None:
+            visited_identities = getattr(self, '_saved_account_visited_identities', None)
+            if visited_identities is None:
+                visited_identities = set()
+                self._saved_account_visited_identities = visited_identities
+        if visited_uids is None:
+            visited_uids = getattr(self, '_saved_account_visited_uids', None)
+            if visited_uids is None:
+                visited_uids = set()
+                self._saved_account_visited_uids = visited_uids
         deadline = time.monotonic() + self.saved_account_timeout
         self._saved_account_switch_deadline = deadline
         self._saved_account_switching = True
+        self._saved_account_selected_identity = None
+        self._saved_account_list_exhausted = False
         self.reset_saved_login_attempts()
         budget = {}
         try:
@@ -322,27 +424,43 @@ class SavedAccountMixin:
             boxes = self._saved_open_profile(deadline)
             original_uid = self._saved_read_uid(boxes, deadline)
             self._current_account_uid = original_uid
+            visited_uids.add(original_uid)
             boxes = self._saved_read(deadline)
             boxes = self._saved_open_settings(boxes, deadline, budget)
             self._current_account_uid = None
             panel = self._saved_logout_to_panel(boxes, deadline, budget)
-            self._saved_select_other(panel, deadline, budget)
+            if panel.selected is not None:
+                visited_identities.add(panel.selected.identity)
+            outcome = self._saved_select_other(
+                panel, deadline, budget, visited_identities=visited_identities
+            )
+            if outcome == 'no_more_accounts':
+                self.info_set('切换账号', '已保存账号列表均已完成，无更多账号')
+                self.log_info('切换账号：已保存账号列表均已执行完毕，没有新账号，结束本次日常')
+                return 'no_more_accounts'
+            selected_identity = getattr(self, '_saved_account_selected_identity', None)
             self._saved_check(deadline)
             self.ensure_main(time_out=min(90, deadline - time.monotonic()), login_probe=True)
             self._saved_check(deadline)
             boxes = self._saved_open_profile(deadline)
             target_uid = self._saved_read_uid(boxes, deadline)
             if target_uid == original_uid:
-                raise RuntimeError('登录后 UID 与原账号相同，未开始第二个账号的日常')
+                raise RuntimeError('登录后 UID 与原账号相同，未开始下一个账号的日常')
+            if target_uid in visited_uids:
+                raise RuntimeError('登录后 UID 与本轮已执行账号相同，未重复执行日常')
             self._current_account_uid = target_uid
+            visited_uids.add(target_uid)
+            if selected_identity is not None:
+                visited_identities.add(selected_identity)
             self._saved_check(deadline)
             self.ensure_main(time_out=min(30, deadline - time.monotonic()))
             self._saved_check(deadline)
-            self.info_set('切换账号', '已确认另一账号并返回导航页')
-            self.log_info('切换账号：选中另一已保存账号，UID 已变更并返回导航页')
+            self.info_set('切换账号', '已确认下一账号并返回导航页')
+            self.log_info('切换账号：选中下一个已保存账号，UID 已变更并返回导航页')
             return True
         finally:
             self._saved_account_expected_identity = None
+            self._saved_account_selected_identity = None
             self._saved_account_switch_deadline = None
             self._saved_account_switching = False
             self.reset_saved_login_attempts()
