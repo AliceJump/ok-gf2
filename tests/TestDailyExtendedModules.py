@@ -29,10 +29,10 @@ class TestDailyExtendedModules(unittest.TestCase):
                 scenario.task.execute_module()
                 expected = [key for key in ids if selected[key] and
                             (key != 'native_loop' or selected['activity_area'])]
-                if expected == ['pass_rewards'] and selected['native_loop']:
-                    expected = []
-                elif expected == [CHECKIN_SCAN_MODULE, 'pass_rewards'] and selected['native_loop']:
-                    expected = [CHECKIN_SCAN_MODULE]
+                non_regular = {CHECKIN_SCAN_MODULE, 'community_daily', 'pass_rewards'}
+                if ('pass_rewards' in expected and selected['native_loop']
+                        and all(key in non_regular for key in expected)):
+                    expected = [key for key in expected if key != 'pass_rewards']
                 self.assertEqual(scenario.executed, expected)
                 if CHECKIN_SCAN_MODULE in expected:
                     self.assertEqual(expected[0], CHECKIN_SCAN_MODULE)

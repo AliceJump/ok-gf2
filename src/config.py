@@ -66,6 +66,7 @@ config = {
         ["src.tasks.daily.ActivityAreaTask", "ActivityAreaTask"],
         ["src.tasks.daily.NativeLoopTask", "NativeLoopTask"],
         ["src.tasks.daily.EventSupplyTask", "EventSupplyTask"],
+        ["src.tasks.daily.CommunityTask", "CommunityTask"],
         ["src.tasks.daily.SupplementalRewardTask", "SupplementalRewardTask"],
         ["src.tasks.daily.PassRewardTask", "PassRewardTask"],
         ["src.tasks.ClearMapTask", "ClearMapTask"],

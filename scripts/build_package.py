@@ -33,7 +33,7 @@ PREFLIGHT_TEST_PATTERNS = (
     "TestActivityRewards.py", "TestActivitySupply*.py",
     "TestFood*.py", "TestTea*.py", "TestCultivation*.py", "TestAutoLoop.py", "TestNativeLoop*.py", "TestAutoBattle.py",
     "TestFastCombat.py", "TestGuildFlow.py", "TestShop*.py", "TestPass*.py", "TestDaily*.py",
-    "TestEventReward*.py", "TestWeeklyReward*.py", "TestFixedText*.py",
+    "TestCommunity*.py", "TestEventReward*.py", "TestWeeklyReward*.py", "TestFixedText*.py",
     "TestSavedAccount*.py", "TestArchitectureV2*.py",
 )
 

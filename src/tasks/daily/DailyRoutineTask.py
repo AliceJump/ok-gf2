@@ -5,6 +5,7 @@ from ok.task.exceptions import FinishedException, TaskDisabledException
 from src.core.exceptions import SessionStopException
 from src.tasks.ActivityCheckinScanMixin import CHECKIN_SCAN_MODULE
 from src.tasks.daily.ActivityAreaTask import ActivityAreaTask
+from src.tasks.daily.CommunityTask import CommunityTask
 from src.tasks.daily.DailyModule import DailyModule
 from src.tasks.daily.EventRewardTask import EventRewardTask
 from src.tasks.daily.EventSupplyTask import EventSupplyTask
@@ -22,6 +23,7 @@ class DailyRoutineTask(DailyModule):
         ('activity_area', '活动区日常', ActivityAreaTask),
         ('native_loop', '游戏自主循环', NativeLoopTask),
         ('event_supply', '活动物资', EventSupplyTask),
+        ('community_daily', '社区与官网签到', CommunityTask),
         ('supplemental_rewards', '邮件与免费礼包', SupplementalRewardTask),
         ('pass_rewards', '巡录领奖', PassRewardTask),
     )
@@ -48,6 +50,7 @@ class DailyRoutineTask(DailyModule):
             '活动区日常': '一次进入活动区完成所选项目；细分项目在“活动区日常”任务设置',
             '游戏自主循环': '活动区本次确认完成或明确重试耗尽后运行；未选活动区仍不运行，沿用游戏保存队列',
             '活动物资': '使用当前活动已有票券的最大数量；与活动区完成状态无依赖',
+            '社区与官网签到': '纯 HTTP 接口完成官网月度/限时签到、社区每日积分任务与积分兑换（默认关闭，账号在“社区与官网签到”中配置；整轮日常仅跑一次，不阻塞游戏日常）',
             '邮件与免费礼包': '可选补领邮件、助战奖励及每日/每周免费礼包，默认关闭；子项在对应任务中设置',
             '巡录领奖': '最后运行；所选前序核心日常均未完成则暂不领取，单独选择巡录时照常检查',
             '自动切换账号': '默认开启；自动遍历已保存登录列表内的全部账号（支持上下拖拽翻页，无新账号时自动结束）；普通任务最多尝试3次，运行中的循环或返航失败不强行切号',
@@ -56,6 +59,7 @@ class DailyRoutineTask(DailyModule):
     def execute_module(self):
         self.account_results = []
         self._account_switch_status = 'skipped'
+        self._community_daily_ran = False
         self._saved_account_visited_identities = set()
         self._saved_account_visited_uids = set()
         self._saved_account_list_exhausted = False
@@ -339,10 +343,41 @@ class DailyRoutineTask(DailyModule):
         self._emit_checkin_warning(option, warn_msg)
         return 'skipped', self._recover_failed_module(CHECKIN_SCAN_MODULE, child)
 
+    def _attempt_community_daily(self, option, task_class):
+        """Run HTTP-only community/web sign-in once per routine without touching game UI."""
+        if getattr(self, '_community_daily_ran', False) is True:
+            self.info_set(option, '已在首轮完成全部社区账号')
+            return 'skipped', True
+        self.sleep(.01)
+        self.info.pop(option, None)
+        try:
+            result = self.call_module(task_class)
+        except (TaskDisabledException, FinishedException, SessionStopException):
+            self.module_results['community_daily'] = 'failed'
+            raise
+        except Exception as error:
+            self._community_daily_ran = True
+            warn_msg = f'警告：社区与官网签到异常（{error}），已跳过'
+            self._emit_checkin_warning(option, warn_msg)
+            return 'skipped', True
+        except BaseException:
+            self.module_results['community_daily'] = 'failed'
+            raise
+        self._community_daily_ran = True
+        if result is True or result == 'skipped':
+            return result, True
+        warn_msg = str(self.info.get(option) or '警告：社区与官网签到未确认完成，已跳过')
+        if '警告：' not in warn_msg:
+            warn_msg = '警告：' + warn_msg
+        self._emit_checkin_warning(option, warn_msg)
+        return 'skipped', True
+
     def _attempt_module(self, module_id, option, task_class):
         """Return (completed, safe_to_continue); ordinary errors get 3 attempts."""
         if module_id == CHECKIN_SCAN_MODULE:
             return self._attempt_activity_checkins(option, task_class)
+        if module_id == 'community_daily':
+            return self._attempt_community_daily(option, task_class)
         child = self.get_task_by_class(task_class)
         if module_id == 'activity_area' and child is not None:
             child.activity_area_retries_exhausted = False
@@ -405,7 +440,7 @@ class DailyRoutineTask(DailyModule):
             preceding_regular = [
                 self.module_results[mid]
                 for mid, _, _ in self.modules
-                if mid not in ('pass_rewards', CHECKIN_SCAN_MODULE) and mid in self.module_results
+                if mid not in ('pass_rewards', CHECKIN_SCAN_MODULE, 'community_daily') and mid in self.module_results
             ]
             if selected.get(option) is not True:
                 status = 'skipped'
@@ -446,6 +481,20 @@ class DailyRoutineTask(DailyModule):
                         status = 'skipped'
                         status_info = raw_info or '已扫描活动页，无可领签到项'
                         if has_warnings:
+                            self._skip_details[module_id] = status_info
+                        else:
+                            self._module_details[module_id] = status_info
+                    else:
+                        status = 'completed'
+                        if raw_info:
+                            status_info = raw_info
+                            self._module_details[module_id] = raw_info
+                elif module_id == 'community_daily':
+                    raw_info = str(self.info.get(option) or '')
+                    if completed == 'skipped':
+                        status = 'skipped'
+                        status_info = raw_info or '未配置社区账号，跳过'
+                        if '警告：' in status_info:
                             self._skip_details[module_id] = status_info
                         else:
                             self._module_details[module_id] = status_info

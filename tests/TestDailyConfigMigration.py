@@ -63,6 +63,7 @@ class TestDailyConfigMigration(unittest.TestCase):
             '限时活动签到': False,
             '周常任务': False,
             '活动区日常': True, '游戏自主循环': False, '活动物资': True,
+            '社区与官网签到': False,
             '邮件与免费礼包': False, '巡录领奖': False,
             '自动切换账号': True,
         })
@@ -84,9 +85,10 @@ class TestDailyConfigMigration(unittest.TestCase):
         self.assertFalse(absent.exists())
         self.assertEqual(migrate_daily_configs(self.folder), ())
         self.assertEqual(list(self.folder.iterdir()), [])
+        self.assertIs(DAILY_ROUTINE_DEFAULTS['社区与官网签到'], False)
         self.assertIs(DAILY_ROUTINE_DEFAULTS['邮件与免费礼包'], False)
         self.assertTrue(all(value for key, value in DAILY_ROUTINE_DEFAULTS.items()
-                            if key != '邮件与免费礼包'))
+                            if key not in ('社区与官网签到', '邮件与免费礼包')))
 
     def test_missing_legacy_booleans_are_false(self):
         self.write_legacy({'邮件': True, '公共区/调度室': True})
@@ -104,7 +106,8 @@ class TestDailyConfigMigration(unittest.TestCase):
                 migrate_daily_configs(folder)
                 actual = json.loads((folder / 'DailyRoutineTask.json').read_text(encoding='utf-8'))
                 self.assertEqual(actual, dict.fromkeys(DAILY_ROUTINE_DEFAULTS, value is True)
-                                 | {'限时活动签到': False, '周常任务': False, '邮件与免费礼包': False,
+                                 | {'限时活动签到': False, '周常任务': False,
+                                    '社区与官网签到': False, '邮件与免费礼包': False,
                                     '自动切换账号': True})
 
     def test_retired_text_options_are_ignored_without_stringifying_private_data(self):

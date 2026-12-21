@@ -68,8 +68,8 @@ class DailyTask(NativeLoopMixin, ActivityAreaMixin, CommunityMixin, CultivationM
                 '默认自动识别主页当前主活动；进入当前画面中最高已三星的物资关\n'
                 '若明确填写活动名称，必须与进入后的活动标题一致'
             ),
-            '用户名': '使用账户密码方式登录网页社区时(不是直接的手机号或邮箱)\n account 请求负载中的 account_name 的值',
-            '密码': '使用账户密码方式登录网页社区时(不是直接的密码)\n account 请求负载中的 passwd 的值',
+            '用户名': '官服散爆账号（手机号或邮箱，兼容旧版加密 account_name）',
+            '密码': '对应密码（明文密码即可，兼容旧版 MD5/加密 passwd）',
             '喝水': (
                 '活动层喝水动作的按键时长，格式：a键时长-w键时长-d键时长\n'
                 '例：1.087-1.4-0.5'

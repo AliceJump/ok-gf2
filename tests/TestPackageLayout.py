@@ -40,10 +40,11 @@ class TestPackageDailyHierarchy(unittest.TestCase):
     def check(self):
         package_check.check_daily_task_hierarchy(self.layout, self.registrations, self.defaults)
 
-    def test_current_seven_module_tree_and_default_cards_are_accepted(self):
-        self.assertEqual(len(self.children), 7)
+    def test_current_eight_module_tree_and_default_cards_are_accepted(self):
+        self.assertEqual(len(self.children), 8)
         self.assertTrue(self.defaults["DailyRoutineTask"]["限时活动签到"])
         self.assertTrue(self.defaults["DailyRoutineTask"]["周常任务"])
+        self.assertFalse(self.defaults["DailyRoutineTask"]["社区与官网签到"])
         self.assertFalse(self.defaults["DailyRoutineTask"]["邮件与免费礼包"])
         self.check()
 

@@ -16,6 +16,8 @@ DAILY_ROUTINE_DEFAULTS = {
     '活动区日常': True,
     '游戏自主循环': True,
     '活动物资': True,
+    # Official web/community HTTP API sign-in; opt-in after configuring accounts.
+    '社区与官网签到': False,
     # Adding a module must not opt existing users into extra game actions.
     '邮件与免费礼包': False,
     '巡录领奖': True,
@@ -42,6 +44,12 @@ ACTIVITY_AREA_DEFAULTS = {
 
 NATIVE_LOOP_DEFAULTS = {}
 EVENT_SUPPLY_DEFAULTS = {'活动名称关键词': '', '未通关关卡自动挑战': False}
+COMMUNITY_TASK_DEFAULTS = {
+    '用户名': '',
+    '密码': '',
+    '更多账号': '',
+    '自动积分兑换': True,
+}
 PASS_REWARD_DEFAULTS = {
     '拂晓之光补给包奖励': '坍塌晶条',
     '标准武器自选': '野兔',
@@ -61,6 +69,7 @@ DAILY_MODULE_DEFAULTS = {
     'ActivityAreaTask': ACTIVITY_AREA_DEFAULTS,
     'NativeLoopTask': NATIVE_LOOP_DEFAULTS,
     'EventSupplyTask': EVENT_SUPPLY_DEFAULTS,
+    'CommunityTask': COMMUNITY_TASK_DEFAULTS,
     'SupplementalRewardTask': SUPPLEMENTAL_REWARD_DEFAULTS,
     'PassRewardTask': PASS_REWARD_DEFAULTS,
 }
