@@ -26,6 +26,8 @@ class NativeLoopMixin:
     # 1918x1007 (1393..1448 versus an area ending at 1438). Use its row, then
     # require a unique live text target; this is never a coordinate click.
     loop_commission_entry_region = (0.50, 0.80, 0.90, 1.0)
+    loop_commission_tabs_region = (0.45, 0.0, 0.95, 0.14)
+    loop_periodic_sidebar_region = (0.0, 0.08, 0.25, 0.65)
 
     def _loop_failed(self, reason):
         self.info_set('自主循环', '未完成：' + reason)
@@ -98,7 +100,11 @@ class NativeLoopMixin:
             self._loop_reentry = None
             return False
         if self.find_boxes(boxes, fixed_pattern('每日订单', '日活跃', '日活跃度')):
-            step, pattern, area = 'loop', '自主循环', self.box.bottom_left
+            if (self._loop_on_other_commission_tab(boxes)
+                    and self.find_boxes(boxes, fixed_pattern('每日订单'), self._loop_commission_tabs_area())):
+                step, pattern, area = 'daily_tab', '每日订单', self._loop_commission_tabs_area()
+            else:
+                step, pattern, area = 'loop', '自主循环', self.box.bottom_left
         elif self.find_boxes(boxes, fixed_pattern('委托'), self._loop_commission_area()):
             step, pattern, area = 'commission', '委托', self._loop_commission_area()
         else:
@@ -122,10 +128,31 @@ class NativeLoopMixin:
     def _loop_commission_area(self):
         return self.box_of_screen(*self.loop_commission_entry_region)
 
+    def _loop_commission_tabs_area(self):
+        return self.box_of_screen(*self.loop_commission_tabs_region)
+
+    def _loop_on_other_commission_tab(self, boxes):
+        """True when 委托 opened on 周期订单 / another tab instead of 每日订单."""
+        if self.find_boxes(boxes, fixed_pattern('自主循环'), self.box.bottom_left):
+            return False
+        if self.find_boxes(boxes, fixed_pattern('日活跃', '日活跃度', '日活跃度报酬')):
+            return False
+        if not self.find_boxes(boxes, fixed_pattern('每日订单'), self._loop_commission_tabs_area()):
+            return False
+        if self.find_boxes(
+                boxes,
+                fixed_pattern('扩编实练', '首领挑战', '峰值推定', '逸趣导算'),
+                self.box_of_screen(*self.loop_periodic_sidebar_region)):
+            return True
+        return bool(
+            self.find_boxes(boxes, fixed_pattern('周期订单'), self._loop_commission_tabs_area())
+            and self.find_boxes(boxes, re.compile(r'当期实练奖励|已挑战次数|激化等级|逸趣导算进度|周期指标|危途见证进度|征程丰碑'))
+        )
+
     def _loop_click_entry(self, boxes, step, pattern, area, deadline, attempts):
         """Retry only a currently visible parent-page entry, never loop start."""
         count = attempts.get(step, 0)
-        name = '委托' if step == 'commission' else '自主循环'
+        name = {'commission': '委托', 'daily_tab': '每日订单'}.get(step, '自主循环')
         if count >= 4:
             self.log_error('自主循环入口重试4次仍未切页：' + name)
             return False
@@ -305,10 +332,16 @@ class NativeLoopMixin:
                 return boxes
             if self.find_boxes(boxes, fixed_pattern('每日订单', '日活跃', '日活跃度')):
                 # The commission header can appear before its bottom controls.
+                # If the game remembered the 周期订单 tab from weekly tasks, switch
+                # back to 每日订单 so the lower-left 自主循环 button becomes visible.
                 if self.find_boxes(
                         boxes, fixed_pattern('自主循环'), self.box.bottom_left):
                     if not self._loop_click_entry(
                             boxes, 'loop', '自主循环', self.box.bottom_left, deadline, attempts):
+                        return None
+                elif self._loop_on_other_commission_tab(boxes):
+                    if not self._loop_click_entry(
+                            boxes, 'daily_tab', '每日订单', self._loop_commission_tabs_area(), deadline, attempts):
                         return None
             elif self.find_boxes(boxes, fixed_pattern('委托'), self._loop_commission_area()):
                 if not self._loop_click_entry(

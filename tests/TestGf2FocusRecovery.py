@@ -41,13 +41,13 @@ class TestGf2FocusRecovery(unittest.TestCase):
 
     @staticmethod
     def active():
-        return [(win32con.WM_ACTIVATE, win32con.WA_ACTIVE),
-                (win32con.WM_ACTIVATEAPP, 1), (win32con.WM_SETFOCUS, 0)]
+        return [(win32con.WM_ACTIVATEAPP, 1),
+                (win32con.WM_ACTIVATE, win32con.WA_ACTIVE), (win32con.WM_SETFOCUS, 0)]
 
     @staticmethod
     def inactive():
-        return [(win32con.WM_KILLFOCUS, 0), (win32con.WM_ACTIVATEAPP, 0),
-                (win32con.WM_ACTIVATE, win32con.WA_INACTIVE)]
+        return [(win32con.WM_ACTIVATE, win32con.WA_INACTIVE),
+                (win32con.WM_ACTIVATEAPP, 0), (win32con.WM_KILLFOCUS, 0)]
 
     def test_normal_background_menu_uses_complete_symmetric_focus_messages(self):
         self.backend.click(120, 240)
@@ -128,7 +128,8 @@ class TestGf2FocusRecovery(unittest.TestCase):
                                   if event[:3] == ('post', win32con.WM_KEYUP, win32con.VK_MENU))
                 # No wait, pointer reposition or new input in the window that
                 # can make Unity recapture the desktop mouse.
-                self.assertEqual(self.events[release_at + 1][:3], ('post', win32con.WM_KILLFOCUS, 0))
+                self.assertEqual(self.events[release_at + 1][:3],
+                                 ('post', win32con.WM_ACTIVATE, win32con.WA_INACTIVE))
                 self.assertFalse(self.backend._held_keys)
                 self.assertFalse(self.backend._activity_alt_owned)
 
@@ -385,7 +386,7 @@ class TestGf2FocusRecovery(unittest.TestCase):
         self.assertEqual(kills, 2)
         self.assertEqual(messages.count((win32con.WM_KEYDOWN, win32con.VK_MENU)), 2)
         for index, message in enumerate(messages):
-            if message == (win32con.WM_KILLFOCUS, 0):
+            if message == (win32con.WM_ACTIVATE, win32con.WA_INACTIVE):
                 self.assertEqual(messages[index - 1], (win32con.WM_KEYUP, win32con.VK_MENU))
         self.assertFalse(self.backend.has_pending_input())
 
@@ -502,6 +503,54 @@ class TestGf2FocusRecovery(unittest.TestCase):
         self.assertEqual(self.messages()[-3:], self.inactive())
         self.assertTrue(any('Menu recovery cleanup' in note for note in error.__notes__))
         self.assertTrue(self.window.to_handle_mute)
+
+    def test_background_focus_then_visible_resyncs_foreground_once_after_alt_release(self):
+        alt_states = iter([True, True, False, False])
+        with patch.object(self.backend, '_physical_alt_down', side_effect=lambda: next(alt_states, False)):
+            self.backend.click(120, 240)
+            self.assertTrue(self.backend._synthetic_focus_dirty)
+            self.events.clear()
+            self.fixture.set_cursor.reset_mock()
+            self.window.is_foreground.return_value = True
+            self.backend._run_foreground_resync()
+        messages = self.messages()
+        self.assertIn((win32con.WM_KEYUP, win32con.VK_MENU), messages)
+        self.assertEqual(messages[-6:], self.inactive() + self.active())
+        self.assertFalse(self.backend._synthetic_focus_dirty)
+        self.fixture.set_cursor.assert_not_called()
+        # A subsequent foreground visibility event is a no-op once clean.
+        self.events.clear()
+        self.backend.on_visible(True)
+        self.backend._run_foreground_resync()
+        self.assertEqual(self.events, [])
+
+    def test_background_focus_then_foreground_click_resyncs_once_before_clicking(self):
+        with patch.object(self.backend, '_physical_alt_down', return_value=False):
+            self.backend.click(120, 240)
+            self.assertTrue(self.backend._synthetic_focus_dirty)
+            self.events.clear()
+            self.window.is_foreground.return_value = True
+            self.backend.click(200, 300)
+            messages = self.messages()
+            self.assertIn((win32con.WM_KEYUP, win32con.VK_MENU), messages)
+            down_at = messages.index((win32con.WM_LBUTTONDOWN, win32con.MK_LBUTTON))
+            self.assertEqual(messages[down_at - 7:down_at - 1], self.inactive() + self.active())
+            self.assertFalse(self.backend._synthetic_focus_dirty)
+            # Second foreground click sends no synthetic focus messages at all.
+            self.events.clear()
+            self.backend.click(220, 320)
+            self.assertFalse(any(msg in (win32con.WM_ACTIVATE, win32con.WM_SETFOCUS, win32con.WM_KILLFOCUS)
+                                 for msg, _ in self.messages()))
+
+    def test_foreground_resync_aborts_cleanly_if_user_switches_away_mid_resync(self):
+        with patch.object(self.backend, '_physical_alt_down', return_value=False):
+            self.backend.click(120, 240)
+            self.events.clear()
+            self.window.is_foreground.return_value = True
+            self.sleep_hook = lambda sec: setattr(self.window.is_foreground, 'return_value', False) if sec == .05 else None
+            self.assertFalse(self.backend._resync_foreground_locked())
+        self.assertEqual(self.messages()[-3:], self.inactive())
+        self.assertTrue(self.backend._synthetic_focus_dirty)
 
 
 if __name__ == '__main__':

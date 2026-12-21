@@ -82,15 +82,15 @@ class TestGf2MovementSession(unittest.TestCase):
         self.backend.do_send_key_up('w')
         self.backend.end_activity_movement(session)
         self.assertEqual(self.messages(), [
-            (win32con.WM_ACTIVATE, win32con.WA_ACTIVE),
-            (win32con.WM_ACTIVATEAPP, 1), (win32con.WM_SETFOCUS, 0),
+            (win32con.WM_ACTIVATEAPP, 1),
+            (win32con.WM_ACTIVATE, win32con.WA_ACTIVE), (win32con.WM_SETFOCUS, 0),
             (win32con.WM_KEYDOWN, win32con.VK_MENU),
             (win32con.WM_KEYDOWN, ord('W')), (win32con.WM_KEYUP, ord('W')),
             (win32con.WM_KEYUP, win32con.VK_MENU),
-            (win32con.WM_KILLFOCUS, 0), (win32con.WM_ACTIVATEAPP, 0),
-            (win32con.WM_ACTIVATE, win32con.WA_INACTIVE),
+            (win32con.WM_ACTIVATE, win32con.WA_INACTIVE), (win32con.WM_ACTIVATEAPP, 0),
+            (win32con.WM_KILLFOCUS, 0),
         ])
-        self.assertEqual(self.messages()[-1], (win32con.WM_ACTIVATE, win32con.WA_INACTIVE))
+        self.assertEqual(self.messages()[-1], (win32con.WM_KILLFOCUS, 0))
         self.set_cursor.assert_not_called()
         self.assertFalse(self.held)
         self.assertTrue(self.window.to_handle_mute)
@@ -126,8 +126,8 @@ class TestGf2MovementSession(unittest.TestCase):
                     self.backend.begin_activity_movement()
                 self.assertIs(caught.exception, failure)
                 self.assertEqual(self.messages()[-3:], [
-                    (win32con.WM_KILLFOCUS, 0), (win32con.WM_ACTIVATEAPP, 0),
-                    (win32con.WM_ACTIVATE, win32con.WA_INACTIVE)])
+                    (win32con.WM_ACTIVATE, win32con.WA_INACTIVE), (win32con.WM_ACTIVATEAPP, 0),
+                    (win32con.WM_KILLFOCUS, 0)])
                 self.assertFalse(any(message == win32con.WM_KEYDOWN for message, _ in self.messages()))
                 self.set_cursor.assert_not_called()
                 self.assertIsNone(self.backend._activity_movement)
@@ -174,9 +174,9 @@ class TestGf2MovementSession(unittest.TestCase):
             self.backend.end_activity_movement(session)
         self.assertIs(caught.exception, failure)
         self.assertEqual(self.messages()[-4:], [(win32con.WM_KEYUP, win32con.VK_MENU),
-                                              (win32con.WM_KILLFOCUS, 0),
+                                              (win32con.WM_ACTIVATE, win32con.WA_INACTIVE),
                                               (win32con.WM_ACTIVATEAPP, 0),
-                                              (win32con.WM_ACTIVATE, win32con.WA_INACTIVE)])
+                                              (win32con.WM_KILLFOCUS, 0)])
         self.set_cursor.assert_not_called()
         before = list(self.events)
         self.backend.end_activity_movement(session)
@@ -188,9 +188,9 @@ class TestGf2MovementSession(unittest.TestCase):
         self.set_cursor.side_effect = failure
         self.backend.end_activity_movement(session)
         self.assertEqual(self.messages()[-4:], [(win32con.WM_KEYUP, win32con.VK_MENU),
-                                              (win32con.WM_KILLFOCUS, 0),
+                                              (win32con.WM_ACTIVATE, win32con.WA_INACTIVE),
                                               (win32con.WM_ACTIVATEAPP, 0),
-                                              (win32con.WM_ACTIVATE, win32con.WA_INACTIVE)])
+                                              (win32con.WM_KILLFOCUS, 0)])
         self.assertTrue(self.window.to_handle_mute)
         self.assertIsNone(self.backend._activity_movement)
         self.backend.end_activity_movement(session)
@@ -248,9 +248,9 @@ class TestGf2MovementSession(unittest.TestCase):
         self.assertEqual(self.messages()[:2], [(win32con.WM_KEYUP, ord('D')),
                                               (win32con.WM_KEYUP, ord('W'))])
         self.assertEqual(self.messages()[-4:], [(win32con.WM_KEYUP, win32con.VK_MENU),
-                                              (win32con.WM_KILLFOCUS, 0),
+                                              (win32con.WM_ACTIVATE, win32con.WA_INACTIVE),
                                               (win32con.WM_ACTIVATEAPP, 0),
-                                              (win32con.WM_ACTIVATE, win32con.WA_INACTIVE)])
+                                              (win32con.WM_KILLFOCUS, 0)])
         self.assertFalse(self.held)
         before = list(self.events)
         self.backend.end_activity_movement(session)
@@ -276,7 +276,7 @@ class TestGf2MovementSession(unittest.TestCase):
         with self.assertRaises(RuntimeError) as caught:
             self.backend.on_destroy()
         self.assertIs(caught.exception, key_error)
-        self.assertEqual(self.messages()[-3:], [(win32con.WM_ACTIVATE, win32con.WA_INACTIVE),
+        self.assertEqual(self.messages()[-3:], [(win32con.WM_KILLFOCUS, 0),
                                               (win32con.WM_KEYUP, win32con.VK_MENU),
                                               (win32con.WM_KEYUP, win32con.VK_MENU)])
         self.set_cursor.assert_not_called()
@@ -327,8 +327,8 @@ class TestGf2MovementSession(unittest.TestCase):
         self.assertIs(caught.exception, failure)
         self.assertEqual(self.messages()[-4:], [
             (win32con.WM_KEYUP, win32con.VK_MENU),
-            (win32con.WM_KILLFOCUS, 0), (win32con.WM_ACTIVATEAPP, 0),
-            (win32con.WM_ACTIVATE, win32con.WA_INACTIVE)])
+            (win32con.WM_ACTIVATE, win32con.WA_INACTIVE), (win32con.WM_ACTIVATEAPP, 0),
+            (win32con.WM_KILLFOCUS, 0)])
         self.set_cursor.assert_not_called()
         self.assertIsNone(self.backend._activity_movement)
 

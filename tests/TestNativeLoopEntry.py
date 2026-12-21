@@ -263,6 +263,34 @@ class TestNativeLoopEntry(unittest.TestCase):
                 self.assertIs(blocked_flow.task.auto_loop(), False)
                 self.assertEqual(blocked_flow.clicked, ['委托'])
 
+    def test_periodic_orders_tab_switches_back_to_daily_orders_for_native_loop(self):
+        periodic_orders = [
+            label('每日订单', .59, .05),
+            label('周期订单', .70, .05),
+            label('危途见证', .81, .05),
+            label('扩编实练', .06, .14),
+            label('首领挑战', .06, .24),
+            label('峰值推定', .06, .34),
+            label('逸趣导算', .06, .44),
+            label('前往', .90, .35),
+        ]
+        flow = Frames([home(), periodic_orders, commission(), loop_page(), summary(), summary()])
+        self.assertIs(flow.task.auto_loop(), True)
+        self.assertEqual(flow.clicked, ['委托', '每日订单', '自主循环', '开始循环', '确认'])
+
+    def test_notice_reentry_from_periodic_orders_switches_to_daily_tab(self):
+        periodic_orders = [
+            label('每日订单', .59, .05),
+            label('周期订单', .70, .05),
+            label('扩编实练', .06, .14),
+            label('首领挑战', .06, .24),
+        ]
+        flow = Frames([loop_page(), *notices(), home(), periodic_orders, commission(),
+                       loop_page(), [label('循环进行中', .5, .93)], summary(), summary()])
+        allow_notice_recovery(flow)
+        self.assertIs(flow.task.auto_loop(), True)
+        self.assertEqual(flow.clicked, ['开始循环', '委托', '每日订单', '自主循环', '确认'])
+
 
 if __name__ == '__main__':
     unittest.main()

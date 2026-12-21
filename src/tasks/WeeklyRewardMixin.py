@@ -126,8 +126,16 @@ class WeeklyRewardMixin:
         self.sleep(.01)
         if time.monotonic() >= deadline:
             return False
+        if count == 2:
+            backend = getattr(getattr(self, 'executor', None), 'interaction', None)
+            recover = getattr(backend, 'recover_stalled_menu', None)
+            if callable(recover):
+                try:
+                    recover()
+                except Exception:
+                    pass
         attempts[key] = count + 1
-        self.click(target, after_sleep=1 if count == 0 else 1.5)
+        self.click(target, after_sleep=0.5 if count == 0 else 1.0)
         return True
 
     def _weekly_failed(self, label, reason):
@@ -281,7 +289,7 @@ class WeeklyRewardMixin:
                 if commission is not None:
                     if not self._weekly_click(commission, '委托', attempts, deadline):
                         break
-                self.sleep(.35)
+                self.sleep(.2)
                 continue
 
             # On 委托 screen: ensure the 周期订单 tab is open.
@@ -295,7 +303,7 @@ class WeeklyRewardMixin:
                 if tab is not None:
                     if not self._weekly_click(tab, '周期订单', attempts, deadline):
                         break
-                self.sleep(.35)
+                self.sleep(.2)
                 continue
 
             # On 周期订单 tab: check whether the target mode card is already selected.
@@ -308,7 +316,7 @@ class WeeklyRewardMixin:
                 if sidebar_item is not None:
                     if not self._weekly_click(sidebar_item, '周期项_' + label, attempts, deadline):
                         break
-                self.sleep(.35)
+                self.sleep(.2)
                 continue
 
             # Target card is selected on the right panel.
@@ -317,7 +325,7 @@ class WeeklyRewardMixin:
                 if done_steady >= 2:
                     self._weekly_entry_done = '周期订单显示挑战权限已用完（0），跳过'
                     return boxes
-                self.sleep(.35)
+                self.sleep(.2)
                 continue
 
             done_steady = 0
@@ -327,7 +335,7 @@ class WeeklyRewardMixin:
             if go_button is not None:
                 if not self._weekly_click(go_button, '前往_' + label, attempts, deadline):
                     break
-            self.sleep(.35)
+            self.sleep(.2)
         return None
 
     def _weekly_permission(self, boxes):
@@ -480,7 +488,7 @@ class WeeklyRewardMixin:
                         elif not submitted and regular is not None and sweep is None:
                             if not self._weekly_click(regular, '常规挑战', attempts, deadline):
                                 break
-            self.sleep(.35)
+            self.sleep(.2)
             boxes = self._weekly_read(deadline)
         return self._weekly_failed(label, '自律已提交但结果未确认，不重复开战' if submitted else '首领自律页面或权限未确认')
 
@@ -564,6 +572,6 @@ class WeeklyRewardMixin:
                     elif normal is not None:
                         if not self._weekly_click(normal, '常规峰值', attempts, deadline):
                             break
-            self.sleep(.35)
+            self.sleep(.2)
             boxes = self._weekly_read(deadline)
         return self._weekly_failed(label, '周期报酬领取结果未确认')

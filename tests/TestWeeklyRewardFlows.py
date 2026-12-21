@@ -526,6 +526,21 @@ class TestWeeklyRewardEntryAndReporting(unittest.TestCase):
         self.assertEqual(run.task.module_results['首领挑战'], 'completed')
         self.assertEqual(run.task.module_results['峰值推定'], 'completed')
 
+    def test_repeated_stalled_weekly_click_triggers_menu_recovery_on_third_attempt(self):
+        run = Frames([
+            commission_home(),
+            orders_periodic('扩编实练'),
+            orders_periodic('扩编实练'),
+            orders_periodic('扩编实练'),
+            orders_periodic('常规挑战', boss_done='已挑战次数：3/3', hold='0/3'),
+            orders_periodic('常规挑战', boss_done='已挑战次数：3/3', hold='0/3'),
+        ], entry=False)
+        recover = Mock(return_value=True)
+        run.task.executor.interaction = SimpleNamespace(recover_stalled_menu=recover)
+        self.assertTrue(run.task.boss_fast())
+        recover.assert_called_once_with()
+        self.assertEqual(run.clicked, ['委托', '首领挑战', '首领挑战', '首领挑战'])
+
 
 if __name__ == '__main__':
     unittest.main()

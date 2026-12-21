@@ -419,7 +419,7 @@ class TestHomeRecovery(unittest.TestCase):
                 self.assertTrue(self.task.is_main())
                 self.assertEqual(self.task.back.call_count, 1 if use_shortcut else 2)
                 if use_shortcut:
-                    self.task.click.assert_called_once_with(shortcut, after_sleep=1.)
+                    self.task.click.assert_called_once_with(shortcut, after_sleep=0.6)
                 else:
                     self.assert_no_clicks()
                 self.assertFalse(self.task._home_login_pending)

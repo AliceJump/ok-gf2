@@ -134,11 +134,11 @@ class TestActivityKeyboard(unittest.TestCase):
                 self.assertEqual(activations, [win32con.WA_ACTIVE, win32con.WA_INACTIVE] if background else [])
                 messages = [event[1:] for event in flow.events if event[0] == 'post']
                 expected = [
-                    *([(win32con.WM_ACTIVATE, win32con.WA_ACTIVE),
-                       (win32con.WM_ACTIVATEAPP, 1), (win32con.WM_SETFOCUS, 0)] if background else []),
+                    *([(win32con.WM_ACTIVATEAPP, 1),
+                       (win32con.WM_ACTIVATE, win32con.WA_ACTIVE), (win32con.WM_SETFOCUS, 0)] if background else []),
                     *movement_messages(ord('W'), background),
-                    *([(win32con.WM_KILLFOCUS, 0), (win32con.WM_ACTIVATEAPP, 0),
-                       (win32con.WM_ACTIVATE, win32con.WA_INACTIVE)] if background else []),
+                    *([(win32con.WM_ACTIVATE, win32con.WA_INACTIVE), (win32con.WM_ACTIVATEAPP, 0),
+                       (win32con.WM_KILLFOCUS, 0)] if background else []),
                 ]
                 self.assertEqual(messages, expected)
                 self.assert_finished_session(flow, deactivations=int(background))
@@ -177,7 +177,7 @@ class TestActivityKeyboard(unittest.TestCase):
                 self.assertFalse(flow.held)
                 messages = [event[1] for event in flow.events if event[0] == 'post']
                 self.assertIn(win32con.WM_KEYUP, messages)
-                self.assertEqual(flow.events[-1], ('post', win32con.WM_ACTIVATE, win32con.WA_INACTIVE)
+                self.assertEqual(flow.events[-1], ('post', win32con.WM_KILLFOCUS, 0)
                                  if background else ('post', win32con.WM_KEYUP, ord('S')))
 
     def test_cancellation_after_pulse_is_seen_only_after_release(self):
@@ -476,9 +476,9 @@ class TestActivityKeyboard(unittest.TestCase):
                 self.assertEqual(flow.events[release_at + 1], ('activation_wait', .15))
                 self.assertEqual(flow.events[release_at + 2:release_at + 6], [
                     ('post', win32con.WM_KEYUP, win32con.VK_MENU),
-                    ('post', win32con.WM_KILLFOCUS, 0),
+                    ('post', win32con.WM_ACTIVATE, win32con.WA_INACTIVE),
                     ('post', win32con.WM_ACTIVATEAPP, 0),
-                    ('post', win32con.WM_ACTIVATE, win32con.WA_INACTIVE)])
+                    ('post', win32con.WM_KILLFOCUS, 0)])
                 self.assertIsNone(flow.backend._activity_movement)
                 self.assertEqual(sum(event[0] == 'post' and event[1] == win32con.WM_KEYUP
                                      for event in flow.events), 2)
@@ -522,7 +522,7 @@ class TestActivityKeyboard(unittest.TestCase):
                 self.fail('Failed keydown must not reach the body')
         self.assertIs(raised.exception, error)
         self.assertFalse(flow.held)
-        self.assertEqual(flow.events[-1], ('post', win32con.WM_ACTIVATE, win32con.WA_INACTIVE))
+        self.assertEqual(flow.events[-1], ('post', win32con.WM_KILLFOCUS, 0))
         flow = KeyboardFlow()
         with flow._corner_hold_key('w'):
             with self.assertRaises(_ActivityNavigationFailed):
@@ -706,7 +706,7 @@ class TestActivityKeyboard(unittest.TestCase):
         self.assertEqual(flow.held, {win32con.VK_MENU})
         self.assertEqual(set(flow.backend._held_keys), {win32con.VK_MENU})
         self.assertIsNone(flow.backend._activity_movement)
-        self.assertEqual(flow.events[-1], ('post', win32con.WM_ACTIVATE, win32con.WA_INACTIVE))
+        self.assertEqual(flow.events[-1], ('post', win32con.WM_KILLFOCUS, 0))
         self.assert_finished_session(flow)
         reject_alt_release = False
         flow.backend.on_destroy()

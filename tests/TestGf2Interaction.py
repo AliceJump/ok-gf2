@@ -100,7 +100,7 @@ class TestGf2Interaction(unittest.TestCase):
         return [event[1] for event in self.events if event[0] == win32con.WM_ACTIVATE]
 
     def test_foreground_and_background_keys_never_move_pointer_and_hold_before_release(self):
-        for foreground in (False, True):
+        for foreground in (True, False):
             for key, vk in (('f', ord('F')), ('F2', win32con.VK_F2),
                             ('esc', win32con.VK_ESCAPE), ('m', ord('M')),
                             ('w', ord('W')), ('s', ord('S')), ('d', ord('D')),
@@ -121,16 +121,16 @@ class TestGf2Interaction(unittest.TestCase):
                     keys = self.key_events()
                     self.assertEqual(self.events, [
                         *([] if not activates else [
-                            (win32con.WM_ACTIVATE, win32con.WA_ACTIVE, 0),
                             (win32con.WM_ACTIVATEAPP, 1, 0),
+                            (win32con.WM_ACTIVATE, win32con.WA_ACTIVE, 0),
                             (win32con.WM_SETFOCUS, 0, 0), ('wait', .15, frozenset()),
                         ]),
                         keys[0], ('wait', duration, frozenset((vk,))), keys[1],
                         *([] if not activates else [
                             ('wait', .15, frozenset()),
-                            (win32con.WM_KILLFOCUS, 0, 0),
-                            (win32con.WM_ACTIVATEAPP, 0, 0),
                             (win32con.WM_ACTIVATE, win32con.WA_INACTIVE, 0),
+                            (win32con.WM_ACTIVATEAPP, 0, 0),
+                            (win32con.WM_KILLFOCUS, 0, 0),
                         ]),
                     ])
                     self.assertFalse(self.held)
@@ -219,7 +219,7 @@ class TestGf2Interaction(unittest.TestCase):
                     self.backend.send_key('f')
                 self.assertIs(raised.exception, error)
                 self.assertFalse(self.held)
-                self.assertEqual(self.events[-1], (win32con.WM_ACTIVATE, win32con.WA_INACTIVE, 0))
+                self.assertEqual(self.events[-1], (win32con.WM_KILLFOCUS, 0, 0))
 
     def test_partial_keydown_failure_still_releases_and_deactivates(self):
         error = RuntimeError('keydown failed after delivery')
@@ -268,9 +268,9 @@ class TestGf2Interaction(unittest.TestCase):
                 self.assertIs(raised.exception, error)
                 self.assertEqual(self.key_events(), [])
                 self.assertEqual(self.events[-3:], [
-                    (win32con.WM_KILLFOCUS, 0, 0),
-                    (win32con.WM_ACTIVATEAPP, 0, 0),
                     (win32con.WM_ACTIVATE, win32con.WA_INACTIVE, 0),
+                    (win32con.WM_ACTIVATEAPP, 0, 0),
+                    (win32con.WM_KILLFOCUS, 0, 0),
                 ])
                 self.assertTrue(self.window.to_handle_mute)
 
@@ -289,9 +289,9 @@ class TestGf2Interaction(unittest.TestCase):
                 self.assertIs(raised.exception, error)
                 self.assertFalse(self.held)
                 self.assertEqual(self.events[-3:], [
-                    (win32con.WM_KILLFOCUS, 0, 0),
-                    (win32con.WM_ACTIVATEAPP, 0, 0),
                     (win32con.WM_ACTIVATE, win32con.WA_INACTIVE, 0),
+                    (win32con.WM_ACTIVATEAPP, 0, 0),
+                    (win32con.WM_KILLFOCUS, 0, 0),
                 ])
                 self.assertTrue(self.window.to_handle_mute)
 
@@ -308,9 +308,9 @@ class TestGf2Interaction(unittest.TestCase):
         self.assertIs(raised.exception, error)
         self.assertEqual(self.events[-4:], [
             ('wait', .15, frozenset()),
-            (win32con.WM_KILLFOCUS, 0, 0),
-            (win32con.WM_ACTIVATEAPP, 0, 0),
             (win32con.WM_ACTIVATE, win32con.WA_INACTIVE, 0),
+            (win32con.WM_ACTIVATEAPP, 0, 0),
+            (win32con.WM_KILLFOCUS, 0, 0),
         ])
         self.assertEqual(self.events[-5][0], win32con.WM_KEYUP)
         self.assertTrue(self.window.to_handle_mute)
@@ -325,7 +325,7 @@ class TestGf2Interaction(unittest.TestCase):
         with self.assertRaises(RuntimeError) as raised:
             self.backend.send_key('esc')
         self.assertIs(raised.exception, error)
-        self.assertEqual(self.events[-1], (win32con.WM_ACTIVATE, win32con.WA_INACTIVE, 0))
+        self.assertEqual(self.events[-1], (win32con.WM_KILLFOCUS, 0, 0))
         self.assertFalse(self.backend._public_keys)
 
     def test_deactivation_failure_propagates_after_key_release(self):

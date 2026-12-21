@@ -1,5 +1,6 @@
 """Game key messages and bounded activity input with pointer restoration."""
 
+import logging
 import math
 import threading
 import time
@@ -11,6 +12,8 @@ import win32con
 from ok.device.interaction_methods.genshin import GenshinInteraction
 from src.interaction.foreground_scroll import scroll_in_foreground
 
+logger = logging.getLogger(__name__)
+
 
 class Gf2Interaction(GenshinInteraction):
     keyboard_activation_seconds = 0.15
@@ -19,11 +22,17 @@ class Gf2Interaction(GenshinInteraction):
     mouse_move_seconds = 0.05
     mouse_minimum_seconds = 0.12
     mouse_release_seconds = 0.08
+    foreground_resync_delay_seconds = 0.05
+    foreground_alt_wait_timeout = 0.5
+    foreground_alt_poll_seconds = 0.02
     ui_keys = frozenset((ord('F'), ord('M'), win32con.VK_F2, win32con.VK_ESCAPE))
     movement_keys = frozenset((ord('W'), ord('S'), ord('D')))
 
     def __init__(self, capture, hwnd_window):
         self._key_lock = threading.RLock()
+        self._resync_lock = threading.Lock()
+        self._resync_pending = False
+        self._synthetic_focus_dirty = False
         self._held_keys = {}
         self._public_keys = set()
         self._keyboard_active = False
@@ -36,11 +45,114 @@ class Gf2Interaction(GenshinInteraction):
         self._sent_key_codes = set()
         super().__init__(capture, hwnd_window)
 
+    def _physical_alt_down(self):
+        try:
+            return bool(win32api.GetAsyncKeyState(win32con.VK_MENU) & 0x8000)
+        except Exception:
+            return False
+
+    def _wait_for_physical_alt_release(self):
+        deadline = time.monotonic() + self.foreground_alt_wait_timeout
+        while self._physical_alt_down() and time.monotonic() < deadline:
+            if self._keyboard_closed or not self.hwnd_window.is_foreground():
+                return False
+            time.sleep(self.foreground_alt_poll_seconds)
+        return not self._physical_alt_down()
+
+    def _post_active_messages(self):
+        # Match Windows' native activation order: app active -> window active -> focus.
+        self._synthetic_focus_dirty = True
+        self._attempt_input_cleanup((
+            lambda: self.post(win32con.WM_ACTIVATEAPP, 1, 0),
+            lambda: self.post(win32con.WM_ACTIVATE, win32con.WA_ACTIVE, 0),
+            lambda: self.post(win32con.WM_SETFOCUS, 0, 0),
+        ))
+
+    def _release_game_input_messages(self):
+        # These are messages to the game HWND only; never touch system-wide keys or cursor.
+        keys = sorted((self.ui_keys | self.movement_keys | self._sent_key_codes)
+                      - {win32con.VK_MENU}) + [win32con.VK_MENU]
+        releases = [lambda key=key: self.post(
+            win32con.WM_KEYUP, key, self._key_lparam(key) | (1 << 30) | (1 << 31))
+            for key in keys]
+        releases.extend(lambda button=button: self.post(button, 0, self._last_mouse_position)
+                        for button in (win32con.WM_LBUTTONUP, win32con.WM_RBUTTONUP,
+                                       win32con.WM_MBUTTONUP))
+        self._attempt_input_cleanup(releases)
+
+    def _resync_foreground_locked(self):
+        """Repair Unity focus/Alt desync after background synthetic focus + real Alt+Tab."""
+        if (self._keyboard_closed or not self._synthetic_focus_dirty
+                or self.has_pending_input() or not self.hwnd_window.is_foreground()):
+            return False
+        needs_reactivation = False
+        primary_error = None
+        try:
+            self._release_game_input_messages()
+            needs_reactivation = True
+            self._post_inactive_messages()
+            time.sleep(self.mouse_move_seconds)
+            if not self.hwnd_window.is_foreground():
+                needs_reactivation = False
+                return False
+            self._post_active_messages()
+            needs_reactivation = False
+            time.sleep(self.foreground_resync_delay_seconds)
+            if not self.hwnd_window.is_foreground():
+                self._post_inactive_messages()
+                return False
+            self._synthetic_focus_dirty = False
+            return True
+        except BaseException as error:
+            primary_error = error
+            raise
+        finally:
+            if needs_reactivation:
+                try:
+                    if self.hwnd_window.is_foreground():
+                        self._post_active_messages()
+                        if not self.hwnd_window.is_foreground():
+                            self._post_inactive_messages()
+                except BaseException as cleanup_error:
+                    if primary_error is None:
+                        raise
+                    primary_error.add_note('Foreground resync cleanup also failed: ' + repr(cleanup_error))
+
+    def _run_foreground_resync(self):
+        try:
+            if self._keyboard_closed or not self._synthetic_focus_dirty:
+                return
+            time.sleep(self.foreground_resync_delay_seconds)
+            if self._keyboard_closed or not self._synthetic_focus_dirty:
+                return
+            if not self.hwnd_window.is_foreground():
+                return
+            self._wait_for_physical_alt_release()
+            with self._key_lock:
+                self._resync_foreground_locked()
+        except BaseException:
+            logger.debug('前台切入焦点重同步未完成', exc_info=True)
+        finally:
+            with self._resync_lock:
+                self._resync_pending = False
+
     def on_visible(self, visible):
-        # Window visibility is capture bookkeeping, not an input request.
-        # Let Unity keep its default entry camera; do not activate it again
-        # merely because the user brings the game window to the foreground.
-        pass
+        # When no background synthetic focus was sent, visibility is capture
+        # bookkeeping only and must not touch Unity's focus or default camera.
+        # After background synthetic focus/blur, Alt+Tabbing back into Unity can
+        # leave clicks/keys unresponsive until a clean focus cycle runs.
+        if not visible or self._keyboard_closed or not self._synthetic_focus_dirty:
+            return
+        with self._resync_lock:
+            if self._resync_pending:
+                return
+            self._resync_pending = True
+        thread = threading.Thread(
+            target=self._run_foreground_resync,
+            name='gf2-foreground-resync',
+            daemon=True,
+        )
+        thread.start()
 
     @contextmanager
     def activity_input_scope(self):
@@ -102,6 +214,10 @@ class Gf2Interaction(GenshinInteraction):
 
     def _operate_menu(self, fun):
         if self.hwnd_window.is_foreground():
+            if self._synthetic_focus_dirty and not self.has_pending_input():
+                self._wait_for_physical_alt_release()
+                if self.hwnd_window.is_foreground():
+                    self._resync_foreground_locked()
             return fun()
         previous_pointer = self._menu_pointer
         pointer = {'original': win32api.GetCursorPos(), 'owned': None}
@@ -269,11 +385,7 @@ class Gf2Interaction(GenshinInteraction):
         # Confirmed by the 2026-09-27 background F2 probe: WA_ACTIVE alone
         # does not make Unity process the key. These are window messages,
         # never the system SetFocus/SetForegroundWindow APIs.
-        self._attempt_input_cleanup((
-            lambda: self.post(win32con.WM_ACTIVATE, win32con.WA_ACTIVE, 0),
-            lambda: self.post(win32con.WM_ACTIVATEAPP, 1, 0),
-            lambda: self.post(win32con.WM_SETFOCUS, 0, 0),
-        ))
+        self._post_active_messages()
         if ((self._activity_movement is not None or self._activity_input_depth)
                 and not self.hwnd_window.is_foreground()):
             # Unity must first receive focus so it accepts Alt, but the old
@@ -326,6 +438,8 @@ class Gf2Interaction(GenshinInteraction):
                         if not self.hwnd_window.is_foreground():
                             self._attempt_input_cleanup((self._release_activity_alt,
                                                          self._post_inactive_messages))
+                        else:
+                            self._synthetic_focus_dirty = False
                 except BaseException as focus_error:
                     if error is None:
                         error = focus_error
@@ -346,10 +460,12 @@ class Gf2Interaction(GenshinInteraction):
             raise error
 
     def _post_inactive_messages(self):
+        # Match Windows' native deactivation order: window inactive -> app inactive -> kill focus.
+        self._synthetic_focus_dirty = True
         self._attempt_input_cleanup((
-            lambda: self.post(win32con.WM_KILLFOCUS, 0, 0),
-            lambda: self.post(win32con.WM_ACTIVATEAPP, 0, 0),
             lambda: self.post(win32con.WM_ACTIVATE, win32con.WA_INACTIVE, 0),
+            lambda: self.post(win32con.WM_ACTIVATEAPP, 0, 0),
+            lambda: self.post(win32con.WM_KILLFOCUS, 0, 0),
         ))
 
     @staticmethod
@@ -376,17 +492,7 @@ class Gf2Interaction(GenshinInteraction):
             primary_error = None
             needs_foreground_activation = False
             try:
-                # These are messages to the game only; never release the
-                # user's system-wide Alt or mouse buttons via SendInput.
-                keys = sorted((self.ui_keys | self.movement_keys | self._sent_key_codes)
-                              - {win32con.VK_MENU}) + [win32con.VK_MENU]
-                releases = [lambda key=key: self.post(
-                    win32con.WM_KEYUP, key, self._key_lparam(key) | (1 << 30) | (1 << 31))
-                    for key in keys]
-                releases.extend(lambda button=button: self.post(button, 0, self._last_mouse_position)
-                                for button in (win32con.WM_LBUTTONUP, win32con.WM_RBUTTONUP,
-                                               win32con.WM_MBUTTONUP))
-                self._attempt_input_cleanup(releases)
+                self._release_game_input_messages()
                 time.sleep(self.mouse_release_seconds)
                 needs_foreground_activation = True
                 self._post_inactive_messages()
@@ -416,6 +522,10 @@ class Gf2Interaction(GenshinInteraction):
                                 self._activate_keyboard()
                                 if not self.hwnd_window.is_foreground():
                                     self._deactivate_keyboard()
+                                else:
+                                    self._synthetic_focus_dirty = False
+                            else:
+                                self._synthetic_focus_dirty = False
                         else:
                             self._deactivate_keyboard()
                     finally:
@@ -550,11 +660,15 @@ class Gf2Interaction(GenshinInteraction):
                 # explicitly owns a bounded begin/end_activity_movement pair.
                 # Short UI keys retain their verified background activation.
                 if (vk_code not in self.movement_keys
-                        and not (self._public_keys - self.movement_keys)
-                        and not self.hwnd_window.is_foreground()):
-                    # Set before posting: activation can fail after delivery.
-                    self._keyboard_active = True
-                    self._activate_keyboard()
+                        and not (self._public_keys - self.movement_keys)):
+                    if not self.hwnd_window.is_foreground():
+                        # Set before posting: activation can fail after delivery.
+                        self._keyboard_active = True
+                        self._activate_keyboard()
+                    elif self._synthetic_focus_dirty and not self.has_pending_input():
+                        self._wait_for_physical_alt_release()
+                        if self.hwnd_window.is_foreground():
+                            self._resync_foreground_locked()
                 self._public_keys.add(vk_code)
                 if vk_code != win32con.VK_MENU or not self._activity_alt_owned:
                     self.do_send_key_down(key)

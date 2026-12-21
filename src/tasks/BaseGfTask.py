@@ -223,7 +223,7 @@ class BaseGfTask(SavedAccountMixin, PopupRecoveryMixin, RuntimeMixin, BaseTask):
         deadline = getattr(self, '_home_return_deadline', None)
         if deadline is not None and time.monotonic() >= deadline:
             return False
-        self.click(shortcut, after_sleep=1.)
+        self.click(shortcut, after_sleep=0.6)
         state['attempts'] += 1
         return True
 
