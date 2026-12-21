@@ -171,6 +171,44 @@ class TestWeeklyRewardBoss(unittest.TestCase):
         self.assertEqual(run.clicked.count('最大次数'), 2)
         self.assertEqual(run.clicked.count('确认'), 1)
 
+    def test_three_tickets_uses_sweep_controls_slider_to_click_max_even_without_dialog_digits(self):
+        from TestActivitySupplyControls import controls as slider_frame
+        # Exact 2026-12-21 live boss preparation layout: reward header pushes inline
+        # "自律作战次数：1" to y=0.481 and ticket icon hides the numeric cost next to "消耗".
+        prep_inline_1 = [
+            text('自律准备', .500, .259), text('自律作战次数：1', .499, .481),
+            text('消耗', .482, .596),
+            text('确认', .615, .713), text('取消', .405, .714),
+        ]
+        prep_inline_3 = [
+            text('自律准备', .500, .259), text('自律作战次数：3', .499, .481),
+            text('消耗', .482, .596),
+            text('确认', .615, .713), text('取消', .405, .714),
+        ]
+        avail_img = slider_frame('available', 1918, 1053)
+        max_img = slider_frame('max', 1918, 1053)
+        seq = [
+            (boss('消耗3/1'), None),
+            (prep_inline_1, avail_img),
+            (prep_inline_3, max_img),
+            (prep_inline_3, max_img),
+            (reward(), None),
+            (boss('消耗0/1'), None),
+            (boss('消耗0/1'), None),
+        ]
+        run = Frames([boxes for boxes, _ in seq])
+        run.task.executor.method.width = 1918
+        run.task.executor.method.height = 1053
+        orig_advance = run.advance
+        def advance_with_frame():
+            idx = orig_advance()
+            run.task.executor.frame = seq[min(idx, len(seq) - 1)][1]
+            return idx
+        run.task.next_frame.side_effect = advance_with_frame
+        self.assertTrue(run.task.boss_fast())
+        self.assertEqual(run.clicked, ['自律', '最大次数', '确认', '点击空白处关闭'])
+        self.assertFalse(run.task._weekly_consumption_pending)
+
     def test_missing_template_does_not_guess_max_position(self):
         run = Frames([boss(), prep()])
         with patch('src.tasks.WeeklyRewardMixin.weekly_max_control', return_value=None):
@@ -244,6 +282,20 @@ class TestWeeklyRewardBoss(unittest.TestCase):
 class TestWeeklyRewardPeak(unittest.TestCase):
     def test_auto_popup_reward_then_empty_confirmed(self):
         run = Frames([peak(), reward(), peak(False)])
+        self.assertTrue(run.task.peak_estimate_tion())
+        self.assertEqual(run.clicked, ['一键领取', '点击空白处关闭'])
+
+    def test_peak_popup_with_row_claim_buttons_prefers_bulk_claim_all(self):
+        # Exact 2026-12-21 live capture layout: row 3's 领取 at y=0.700 overlaps the
+        # bottom ROI alongside 一键领取 at y=0.773. Must click 一键领取 without aborting.
+        live_popup = [
+            text('周期报酬', .499, .201),
+            text('领取', .747, .446),
+            text('领取', .747, .573),
+            text('领取', .747, .700),
+            text('一键领取', .736, .773),
+        ]
+        run = Frames([live_popup, reward(), peak(False)])
         self.assertTrue(run.task.peak_estimate_tion())
         self.assertEqual(run.clicked, ['一键领取', '点击空白处关闭'])
 
@@ -332,7 +384,7 @@ class TestWeeklyRewardPeak(unittest.TestCase):
         self.assertEqual(run.index, 5)
 
     def test_ambiguous_claim_is_not_clicked(self):
-        run = Frames([peak(True, text('领取', .7, .8))])
+        run = Frames([peak(True, text('一键领取', .7, .8))])
         self.assertFalse(run.task.peak_estimate_tion())
         self.assertEqual(run.clicked, [])
 

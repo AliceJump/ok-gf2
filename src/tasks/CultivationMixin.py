@@ -151,6 +151,7 @@ class CultivationMixin:
         state = 'watering'
         tab_clicked = go_clicked = water_clicked = claim_clicked = False
         f2_attempts = tab_attempts = world_frames = tab_frames = 0
+        water_attempts = water_wait_frames = 0
         water_reward_closed = planting_reward_closed = harvest_reward_closed = False
         water_closes = planting_closes = harvest_closes = seed_closes = empty_frames = 0
         harvest_go_clicks = harvest_go_wait = 0
@@ -243,9 +244,22 @@ class CultivationMixin:
                     # cultivation screenshots at (0.036, 0.934).
                     self._cultivation_click(0.036, 0.934, horizontal='left', vertical='bottom', after_sleep=0.4)
                     state = 'rewards'
-                elif count == 0 and not water_clicked:
-                    self._cultivation_click(0.812, 0.508, horizontal='right', vertical='top', after_sleep=0.4)
-                    water_clicked = True
+                elif count == 0 and not water_reward_closed:
+                    if water_attempts == 0:
+                        water_attempts = 1
+                        water_wait_frames = 0
+                        water_clicked = True
+                        self.log_info('栽培：点击浇灌，尝试1/3')
+                        self._cultivation_click(0.812, 0.508, horizontal='right', vertical='top', after_sleep=0.4)
+                    elif water_attempts < 3:
+                        # First click right after F2 -> 前往 teleport can be swallowed by
+                        # camera transition; retry boundedly if still idle on 0/1.
+                        water_wait_frames += 1
+                        if water_wait_frames >= 5:
+                            water_attempts += 1
+                            water_wait_frames = 0
+                            self.log_info(f'栽培：浇灌计数仍为0/1，重试点击浇灌，尝试{water_attempts}/3')
+                            self._cultivation_click(0.812, 0.508, horizontal='right', vertical='top', after_sleep=0.4)
                 continue
 
             danger = self._cultivation_find(boxes, self.cultivation_danger_pattern, (0, 0, 1, 1))

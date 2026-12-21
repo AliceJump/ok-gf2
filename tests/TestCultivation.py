@@ -359,13 +359,28 @@ class TestCultivation(unittest.TestCase):
         self.assertIs(flow.run(), False)
         self.assertEqual(flow.events, [('key', 'f2')])
 
-    def test_no_feedback_or_stuck_animation_never_waters_twice(self):
-        for following in (plant('0/1'), [label('浇灌中', .812, .508)]):
-            with self.subTest(following=[box.name for box in following]):
-                flow = CultivationFrames([plant('0/1'), following])
-                self.assertIs(flow.run(), False)
-                self.assertEqual(flow.water_clicks, 1)
-                self.assertEqual(flow.events, [('click', (.812, .508))])
+    def test_stuck_animation_never_waters_twice_and_idle_zero_retries_boundedly(self):
+        # While watering animation is active, never click again.
+        anim = CultivationFrames([plant('0/1'), [label('浇灌中', .812, .508)]])
+        self.assertIs(anim.run(), False)
+        self.assertEqual(anim.water_clicks, 1)
+        self.assertEqual(anim.events, [('click', (.812, .508))])
+
+        # When completely stuck on idle 0/1 with zero feedback, retries are bounded to 3.
+        idle = CultivationFrames([plant('0/1'), plant('0/1')])
+        self.assertIs(idle.run(), False)
+        self.assertEqual(idle.water_clicks, 3)
+
+    def test_swallowed_first_water_click_retries_after_settle_and_completes(self):
+        # First click after F2 -> 前往 teleport is swallowed by camera transition (stays on 0/1
+        # for 5 frames); bounded retry clicks again and completes watering + reward check.
+        flow = CultivationFrames([
+            plant('0/1'),
+            plant('0/1'), plant('0/1'), plant('0/1'), plant('0/1'), plant('0/1'),
+            reward_popup(), plant(), *no_rewards_end(),
+        ])
+        self.assertIs(flow.run(), True)
+        self.assertEqual(flow.water_clicks, 2)
 
     def test_reward_popup_without_final_one_of_one_is_failure(self):
         for count in ('0/1', None):

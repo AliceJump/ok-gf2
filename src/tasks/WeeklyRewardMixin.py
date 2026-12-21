@@ -11,6 +11,7 @@ import re
 import time
 
 from src.tasks.FixedText import fixed_pattern, normalize_text
+from src.tasks.SupplySweepControls import sweep_controls
 
 import cv2
 import numpy as np
@@ -343,16 +344,25 @@ class WeeklyRewardMixin:
         if self._weekly_dialog(boxes, allow_preparation=True):
             return None
         title = self._weekly_one(boxes, fixed_pattern('自律准备'), (.30, .15, .70, .32))
-        label = self._weekly_one(boxes, fixed_pattern('自律作战次数'), (.30, .30, .70, .42))
+        # Boss preparation includes a reward-preview header above the slider, pushing
+        # the label down to y~0.48 and rendering it inline as "自律作战次数：1".
+        label = self._weekly_one(boxes, r'自律作战次数(?:[:：]?\d+)?', (.30, .30, .70, .54))
         confirm = self._weekly_one(boxes, fixed_pattern('确认'), (.50, .65, .80, .86))
         cancel = self._weekly_one(boxes, fixed_pattern('取消'), (.20, .65, .50, .86))
         if title is None or label is None or confirm is None or cancel is None:
             return None
-        count = self._weekly_one(boxes, r'\d+', (.43, .39, .57, .46))
-        cost = self._weekly_one(boxes, r'(?:消耗[:：]?)?\d+', (.40, .54, .62, .65))
-        if count is None or cost is None:
-            return None
-        return int(clean(count.name)), int(re.search(r'\d+', clean(cost.name))[0]), confirm
+        inline_count = re.search(r'自律作战次数[:：]?(\d+)', clean(label.name))
+        if inline_count is not None:
+            count = int(inline_count.group(1))
+        else:
+            count_box = self._weekly_one(boxes, r'\d+', (.43, .39, .57, .48))
+            count = int(clean(count_box.name)) if count_box is not None else None
+        cost_box = self._weekly_one(boxes, r'(?:消耗[:：]?)?\d+', (.40, .54, .62, .65))
+        cost = int(re.search(r'\d+', clean(cost_box.name))[0]) if cost_box is not None else None
+        return count, cost, confirm
+
+    def _weekly_point_box(self, rel_x, rel_y, name):
+        return Box(round(rel_x * self.width) - 2, round(rel_y * self.height) - 2, 4, 4, name=name)
 
     def _weekly_find_max_control(self, boxes):
         target = weekly_max_control(getattr(self, 'frame', None))
@@ -397,13 +407,43 @@ class WeeklyRewardMixin:
                 elif (prepared := self._weekly_preparation(boxes)) is not None:
                     count, cost, confirm = prepared
                     steady = 0
-                    if available is None or not 1 <= count == cost <= available:
+                    if count is not None and cost is not None and count != cost:
+                        verified = 0
+                    elif (controls := sweep_controls(getattr(self, 'frame', None), with_position=True)) is not None:
+                        # Primary path: use the same slider + A(ALL) geometric detector as
+                        # ActivitySupplyMixin so multi-ticket sweeps (e.g. 3/1) reliably
+                        # click MAX and confirm even when dialog digits/cost OCR drop out.
+                        position, (all_x, all_y) = controls
+                        if position == 'available':
+                            verified = 0
+                            if not submitted:
+                                max_box = self._weekly_point_box(all_x, all_y, '最大次数')
+                                if not self._weekly_click(max_box, '最大次数', attempts, deadline):
+                                    break
+                                max_clicked = True
+                        elif position == 'max':
+                            if available is not None and count is not None and count > available:
+                                verified = 0
+                            else:
+                                verified = previous_verified + 1
+                                if verified >= 2 and not submitted:
+                                    self.sleep(.01)
+                                    if time.monotonic() >= deadline:
+                                        break
+                                    submitted = self._weekly_consumption_pending = True
+                                    if not self._weekly_click(confirm, '提交自律', attempts, deadline):
+                                        break
+                        else:
+                            verified = 0
+                    elif (available is None or count is None
+                          or not 1 <= count <= available
+                          or (cost is not None and cost != count)):
                         verified = 0
                     elif not max_clicked:
                         target = self._weekly_find_max_control(boxes)
                         if target is not None and self._weekly_click(target, '最大次数', attempts, deadline):
                             max_clicked = True
-                    elif count == cost == available:
+                    elif count == available and (cost is None or cost == count):
                         verified = previous_verified + 1
                         if verified >= 2 and not submitted:
                             # Submit once. A stale preparation screen can also
@@ -477,10 +517,19 @@ class WeeklyRewardMixin:
                 elif self._weekly_dialog(boxes):
                     empty_frames = 0
                 elif self._weekly_peak_popup(boxes):
-                    claims = self._weekly_find(boxes, fixed_pattern('一键领取', '键领取', '领取'), (.30, .60, .98, .97))
-                    if claims:
+                    # Always prefer the bottom-right 一键领取 button over individual
+                    # row 领取 buttons (row 3's 领取 at y~0.70 overlaps the bottom band).
+                    bulk_claims = self._weekly_find(boxes, fixed_pattern('一键领取', '键领取'), (.30, .60, .98, .97))
+                    if len(bulk_claims) > 1:
+                        break
+                    single_claims = (
+                        [] if bulk_claims
+                        else self._weekly_find(boxes, fixed_pattern('领取'), (.30, .35, .98, .97))
+                    )
+                    target = bulk_claims[0] if bulk_claims else (single_claims[0] if single_claims else None)
+                    if target is not None:
                         empty_frames = 0
-                        if len(claims) != 1 or not self._weekly_click(claims[0], '领取周期报酬', attempts, deadline):
+                        if not self._weekly_click(target, '领取周期报酬', attempts, deadline):
                             break
                         if reward_closed:
                             # A further available claim starts its own result
