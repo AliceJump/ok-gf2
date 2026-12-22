@@ -419,7 +419,7 @@ class TestHomeRecovery(unittest.TestCase):
                 self.assertTrue(self.task.is_main())
                 self.assertEqual(self.task.back.call_count, 1 if use_shortcut else 2)
                 if use_shortcut:
-                    self.task.click.assert_called_once_with(shortcut, after_sleep=0.6)
+                    self.task.click.assert_called_once_with(shortcut, after_sleep=1.0)
                 else:
                     self.assert_no_clicks()
                 self.assertFalse(self.task._home_login_pending)
@@ -461,6 +461,52 @@ class TestHomeRecovery(unittest.TestCase):
         self.assertTrue(self.task.is_main())
         self.task.back.assert_called_once()
         self.assert_no_clicks()
+
+    def test_profile_shortcut_fade_frames_wait_without_esc_or_reopening_profile(self):
+        shortcut = Box(142, 51, 50, 50)
+        clock = SimpleNamespace(now=100.0)
+        with patch('src.tasks.BaseGfTask.time.monotonic', side_effect=lambda: clock.now):
+            self.text_boxes = self.profile_labels()
+            with patch('src.tasks.BaseGfTask.navigation_button', return_value=shortcut):
+                self.assertIs(self.task.is_main(), False)
+            self.assertTrue(self.task._home_profile_return_pending)
+            # Brief blank and sparse corner-text transition frames during fade to home.
+            clock.now = 101.0
+            self.text_boxes = []
+            with patch('src.tasks.BaseGfTask.navigation_button', return_value=None):
+                self.assertIs(self.task.is_main(), False)
+            self.assertTrue(self.task._home_profile_return_pending)
+            clock.now = 101.5
+            self.text_boxes = [Box(1820, 40, 60, 30, name='1')]
+            with patch('src.tasks.BaseGfTask.navigation_button', return_value=None):
+                self.assertIs(self.task.is_main(), False)
+            self.assertTrue(self.task._home_profile_return_pending)
+            # Home screen finishes fading in: must return True immediately without ESC.
+            clock.now = 101.8
+            self.text_boxes = self.home_labels()
+            with patch('src.tasks.BaseGfTask.navigation_button', return_value=None):
+                self.assertIs(self.task.is_main(), True)
+        self.task.click.assert_called_once_with(shortcut, after_sleep=1.0)
+        self.task.back.assert_not_called()
+
+    def test_shortcut_fade_frame_waits_then_resumes_esc_after_settle_window(self):
+        shortcut = Box(142, 51, 50, 50)
+        clock = SimpleNamespace(now=200.0)
+        with patch('src.tasks.BaseGfTask.time.monotonic', side_effect=lambda: clock.now):
+            self.text_boxes = [Box(180, 400, 120, 40, name='回响计划')]
+            with patch('src.tasks.BaseGfTask.navigation_button', return_value=shortcut):
+                self.assertIs(self.task.is_main(), False)
+            # Within settle window, blank fade frame waits quietly without ESC.
+            clock.now = 201.0
+            self.text_boxes = []
+            with patch('src.tasks.BaseGfTask.navigation_button', return_value=None):
+                self.assertIs(self.task.is_main(), False)
+            self.task.back.assert_not_called()
+            # After settle window expires on persistent blank screen, ESC recovery resumes.
+            clock.now = 202.5
+            with patch('src.tasks.BaseGfTask.navigation_button', return_value=None):
+                self.assertIsNone(self.task.is_main())
+            self.task.back.assert_called_once()
 
     def test_profile_background_does_not_bypass_known_popups_or_running_loop(self):
         for text in ('每日签到', '活动公告', '确认', '是否退出游戏', '循环进行中——'):

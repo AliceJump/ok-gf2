@@ -95,6 +95,7 @@ class BaseGfTask(SavedAccountMixin, PopupRecoveryMixin, RuntimeMixin, BaseTask):
         self._home_login_pending = False
         self._home_login_probe_remaining = 0
         self._home_profile_return_pending = False
+        self._home_return_settle_until = 0
         self._home_download_limit = None
         self._home_downloading = False
 
@@ -119,6 +120,7 @@ class BaseGfTask(SavedAccountMixin, PopupRecoveryMixin, RuntimeMixin, BaseTask):
         self._home_confirm_state = None
         self._home_icon_state = None
         self._home_profile_return_pending = False
+        self._home_return_settle_until = 0
         time_out = min(120, max(.1, time_out))
         self._home_return_deadline = time.monotonic() + time_out
         # Only a full startup login may wait for a patch. A confirmed
@@ -151,6 +153,7 @@ class BaseGfTask(SavedAccountMixin, PopupRecoveryMixin, RuntimeMixin, BaseTask):
             self._home_activity_context = False
             self._home_login_probe_remaining = 0
             self._home_profile_return_pending = False
+            self._home_return_settle_until = 0
 
     def _home_dismiss_step(self, boxes=(), *, attempt=0, allow_blank=False):
         self._home_observe_login_overlay(boxes)
@@ -223,8 +226,9 @@ class BaseGfTask(SavedAccountMixin, PopupRecoveryMixin, RuntimeMixin, BaseTask):
         deadline = getattr(self, '_home_return_deadline', None)
         if deadline is not None and time.monotonic() >= deadline:
             return False
-        self.click(shortcut, after_sleep=0.6)
+        self.click(shortcut, after_sleep=1.0)
         state['attempts'] += 1
+        self._home_return_settle_until = time.monotonic() + 2.0
         return True
 
     def _home_confirm_fallback(self, boxes, controls, *, known_overlay=False):
@@ -702,6 +706,10 @@ class BaseGfTask(SavedAccountMixin, PopupRecoveryMixin, RuntimeMixin, BaseTask):
                     self._home_profile_return_pending = True
                 if getattr(self, '_home_profile_return_pending', False):
                     self._home_login_pending = True
+                    self._home_return_settle_until = max(
+                        getattr(self, '_home_return_settle_until', 0),
+                        time.monotonic() + 2.0,
+                    )
             self.next_frame()
             return False
         boxes = self.find_boxes(right_boxes, ['整备室', '公共区', '活动层', '招募',
@@ -742,6 +750,21 @@ class BaseGfTask(SavedAccountMixin, PopupRecoveryMixin, RuntimeMixin, BaseTask):
             self._home_activity_context = False
             self._home_confirm_state = None
             return True
+        # Returning via the home shortcut or profile dismissal often passes
+        # through brief blank/sparse fade frames without a loading banner.
+        # Wait them out instead of sending ESC onto the newly revealed home
+        # screen (which opens the profile page again and loops until timeout).
+        if time.monotonic() < getattr(self, '_home_return_settle_until', 0):
+            center_cjk = [
+                b for b in screen_boxes
+                if re.search(r'[\u4e00-\u9fff]{2,}', normalize_text(b.name))
+                and .15 <= (b.x + b.width / 2) / self.width <= .85
+                and .15 <= (b.y + b.height / 2) / self.height <= .85
+            ]
+            if not center_cjk:
+                self.sleep(0.3)
+                self.next_frame()
+                return False
         # A different unknown page breaks the verified profile -> home path.
         # Its later visible navigation may still be behind an unnamed popup.
         self._home_profile_return_pending = False

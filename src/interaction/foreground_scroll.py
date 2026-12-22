@@ -86,10 +86,18 @@ def _foreground(hwnd):
                 attached.append(target_thread)
             except Exception:
                 logger.debug("临时连接窗口输入队列失败", exc_info=True)
-        win32gui.BringWindowToTop(hwnd)
-        win32gui.SetForegroundWindow(hwnd)
-        if win32gui.GetForegroundWindow() != hwnd:
-            raise RuntimeError("窗口未能进入前台")
+        for attempt in range(3):
+            if attempt > 0:
+                time.sleep(0.08)
+                try:
+                    win32gui.ShowWindow(hwnd, win32con.SW_SHOW)
+                except Exception:
+                    logger.debug("重试切前台前显示窗口失败", exc_info=True)
+            win32gui.BringWindowToTop(hwnd)
+            win32gui.SetForegroundWindow(hwnd)
+            if win32gui.GetForegroundWindow() == hwnd:
+                return
+        raise RuntimeError("窗口未能进入前台")
     except Exception as error:
         raise RuntimeError("窗口未能进入前台") from error
     finally:
