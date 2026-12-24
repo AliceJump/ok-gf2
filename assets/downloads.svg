@@ -2,7 +2,7 @@
 <rect width="100%" height="100%" rx="16" fill="#0b1220"/>
 <rect x="1" y="1" width="518" height="752" rx="15" fill="none" stroke="#1f2937"/>
 <text x="24" y="38" fill="#e5e7eb" font-size="20" font-weight="700" font-family="Segoe UI, Arial">Monthly Downloads</text>
-<text x="24" y="56" fill="#94a3b8" font-size="12" font-family="Segoe UI, Arial">21 months · 25,734 total downloads</text>
+<text x="24" y="56" fill="#94a3b8" font-size="12" font-family="Segoe UI, Arial">21 months · 25,779 total downloads</text>
 <text x="24" y="88" fill="#e2e8f0" font-size="13" font-family="Segoe UI, Arial">2025-03</text>
 <text x="500" y="88" fill="#cbd5e1" font-size="13" text-anchor="end" font-family="Segoe UI, Arial">1,582</text>
 <rect x="110" y="78" width="340" height="10" rx="5" fill="#1f2937"/>
@@ -60,7 +60,7 @@
 <rect x="110" y="494" width="340" height="10" rx="5" fill="#1f2937"/>
 <rect x="106" y="494" width="169" height="10" rx="5" fill="#0ea5e9"/>
 <text x="24" y="536" fill="#e2e8f0" font-size="13" font-family="Segoe UI, Arial">2026-06</text>
-<text x="500" y="536" fill="#cbd5e1" font-size="13" text-anchor="end" font-family="Segoe UI, Arial">2,739</text>
+<text x="500" y="536" fill="#cbd5e1" font-size="13" text-anchor="end" font-family="Segoe UI, Arial">2,741</text>
 <rect x="110" y="526" width="340" height="10" rx="5" fill="#1f2937"/>
 <rect x="106" y="526" width="340" height="10" rx="5" fill="#06b6d4"/>
 <text x="24" y="568" fill="#e2e8f0" font-size="13" font-family="Segoe UI, Arial">2026-07</text>
@@ -84,7 +84,7 @@
 <rect x="110" y="686" width="340" height="10" rx="5" fill="#1f2937"/>
 <rect x="106" y="686" width="314" height="10" rx="5" fill="#0ea5e9"/>
 <text x="24" y="728" fill="#e2e8f0" font-size="13" font-family="Segoe UI, Arial">2026-12</text>
-<text x="500" y="728" fill="#cbd5e1" font-size="13" text-anchor="end" font-family="Segoe UI, Arial">776</text>
+<text x="500" y="728" fill="#cbd5e1" font-size="13" text-anchor="end" font-family="Segoe UI, Arial">819</text>
 <rect x="110" y="718" width="340" height="10" rx="5" fill="#1f2937"/>
-<rect x="106" y="718" width="96" height="10" rx="5" fill="#06b6d4"/>
+<rect x="106" y="718" width="101" height="10" rx="5" fill="#06b6d4"/>
 </svg>
