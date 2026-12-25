@@ -3,7 +3,7 @@ import os
 from src.core.gf_interaction import GfInteraction
 from src.core.input_config import input_option
 
-version = "dev"
+version = "v1.3.7"
 # 不需要修改version, Github Action打包会自动修改
 
 config = {
@@ -98,3 +98,7 @@ install_ocr_text_fix_patch()
 from src.patches.shutdown_patch import install_shutdown_patch  # noqa: E402
 
 install_shutdown_patch()
+# 资源更新完成后自动确认重启弹窗，再继续登录
+from src.patches.update_restart_patch import install_update_restart_patch  # noqa: E402
+
+install_update_restart_patch()
