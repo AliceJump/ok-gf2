@@ -30,11 +30,13 @@
 | UI | PyQt6 / PySide6 + PyQt-Fluent-Widgets |
 | 交互 | Windows PostMessage / Win32 API |
 | 语言 | Python 3.12（仅支持此版本） |
-| 打包 | PyAppify |
+| 打包 | 独立 Python + .NET 启动器 + NSIS 离线安装包 |
 
 ---
 
 ## 2. 架构总览
+
+日常模块与配置迁移的详细契约见 [DAILY_MODULES.md](DAILY_MODULES.md)。新日常不继承旧 `DailyTask`；它只保留为历史诊断代码。
 
 ```
 main.py / main_debug.py / main_direct_ml.py
@@ -43,10 +45,14 @@ main.py / main_debug.py / main_direct_ml.py
    ok.OK(config)          ← ok-script 框架主入口，负责窗口捕获、任务调度、GUI
         │
         ├── onetime_tasks  ← 用户点击触发的一次性任务
-        │       ├── DailyTask           (日常任务)
+        │       ├── DailyRoutineTask    (一键日常：调度与结果汇总)
+        │       ├── ActivityAreaTask    (同次访问集中完成活动区)
+        │       ├── NativeLoopTask      (活动区完成后运行游戏队列)
+        │       ├── EventSupplyTask     (当前活动票)
+        │       ├── PassRewardTask      (每日与远航巡录领奖)
         │       ├── WeeklyTask          (周常任务)
         │       ├── ClearMapTask        (清图/推图)
-        │       ├── PioneersTask        (兵棋推演/开拓之王)
+        │       ├── RewardTask          (额外独立领奖)
         │       ├── TestStartGame       (测试启动游戏)
         │       ├── TestTask            (开发调试用)
         │       └── DiagnosisTask       (诊断)
@@ -54,14 +60,14 @@ main.py / main_debug.py / main_direct_ml.py
         └── trigger_tasks  ← 后台持续运行的触发式任务（未来扩展）
 ```
 
-### 继承链（DailyTask 为例）
+### 继承链（活动区模块为例）
 
 ```
-DailyTask
- └── CommunityMixin (社区每日)
- └── BaseGfTask (src/core/BaseGfTask.py)
-      └── RuntimeMixin (src/core/base_mixin/runtime_mixin.py)
-      └── BaseTask (ok-script 框架基类)
+ActivityAreaTask
+ ├── ActivityAreaMixin / FoodStatusMixin / CultivationMixin / ActivityRewardMixin
+ └── DailyModule
+      └── BaseGfTask
+           └── BaseTask (ok-script 框架基类)
 ```
 
 ---
@@ -72,25 +78,20 @@ DailyTask
 ok-gf2/
 ├── main.py                    # 正式版入口：启动 ok.OK(config)
 ├── main_debug.py              # 调试版入口：config['debug']=True
-├── main_direct_ml.py          # CUDA 加速版入口
+├── main_direct_ml.py          # 旧 DirectML 入口，当前 CPU 基线未验证
 ├── requirements.in            # 顶层依赖
 ├── requirements.txt           # CPU 版完整锁定依赖
 ├── requirements-dml.in        # DirectML 版依赖
 ├── requirements-dml.txt       # DirectML 版完整锁定依赖
-├── pyappify.yml               # PyAppify 打包配置
-├── deploy.txt                 # 部分同步到更新库的文件列表
+├── ok-gf2.lnk                 # 本机构建生成的打包版启动快捷方式（不提交 Git）
+├── local_build.ps1            # 本地离线打包入口
+├── packaging/                # 启动器源码与包诊断
+├── dist/                     # 构建产物与完整可运行目录（不提交 Git）
 ├── run_tests.ps1              # 本地一键跑所有单元测试（PowerShell）
-├── auto_release.ps1           # 辅助打版本 tag 的脚本
 │
 ├── src/                       # 项目核心源码
 │   ├── config.py              # 配置字典（传给 ok.OK），定义所有任务列表、窗口参数、OCR 参数等
 │   ├── globals.py             # 全局单例（Globals），存放跨任务共享状态
-│   │
-│   ├── core/                  # 通用基类与基类 mixin
-│   │   ├── BaseGfTask.py      # 所有任务的公共基类（RuntimeMixin + BaseTask）
-│   │   └── base_mixin/        # 基类 mixin（与同源的 ok-end-field 同构）
-│   │       ├── account_override_mixin.py  # 账号级配置覆盖
-│   │       └── runtime_mixin.py           # find_feature / find_one / get_feature_by_resolution
 │   │
 │   ├── data/
 │   │   ├── FeatureList.py     # 枚举：所有模板匹配特征名
@@ -114,6 +115,7 @@ ok-gf2/
 │   ├── js/                    # JavaScript 脚本
 │   │
 │   └── tasks/                 # 任务层（业务逻辑核心）
+│       ├── BaseGfTask.py      # 所有任务的公共基类（继承自 BaseTask）
 │       ├── DailyTask.py       # 日常任务
 │       ├── WeeklyTask.py      # 周常任务
 │       ├── ClearMapTask.py    # 清图/推图任务
@@ -193,8 +195,7 @@ python main_debug.py
 1. 在 `src/tasks/` 下新建 `MyTask.py`，继承 `BaseGfTask`：
 
    ```python
-   from src.core.BaseGfTask import BaseGfTask
-
+   from src.tasks.BaseGfTask import BaseGfTask
 
    class MyTask(BaseGfTask):
        def __init__(self, *args, **kwargs):
@@ -212,7 +213,7 @@ python main_debug.py
 2. 在 `src/config.py` 的 `onetime_tasks` 列表中注册：
 
    ```python
-   (["src.tasks.MyTask", "MyTask"],)
+   ["src.tasks.MyTask", "MyTask"],
    ```
 
 ### 5.2 添加新的模板图片（Feature）

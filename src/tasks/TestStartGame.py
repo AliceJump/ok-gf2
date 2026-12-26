@@ -1,6 +1,8 @@
 from ok import TaskDisabledException
 
-from src.core.BaseGfTask import BaseGfTask
+from src.core.exceptions import SessionStopException
+from src.tasks.BaseGfTask import BaseGfTask
+from src.tasks.SavedAccountMixin import SavedAccountLoginRequired
 
 
 class TestStartGame(BaseGfTask):
@@ -11,14 +13,14 @@ class TestStartGame(BaseGfTask):
         self.add_exit_after_config()
         self.default_config.update({"回到主页后等待的时间": 15, "Exit After Task": True})
         self.support_schedule_task = True
-
     def run(self):
         try:
-            self.ensure_main(time_out=120)
+            self.ensure_main(time_out=120, login_probe=True)
             wait_time = self.config.get("回到主页后等待的时间", 15)
             self.log_info(f"成功启动游戏,等待{wait_time}s后自动关闭(可禁用)", notify=True)
             self.sleep(wait_time)
-        except TaskDisabledException:
+        except (TaskDisabledException, SavedAccountLoginRequired, SessionStopException):
+            # Leave manual login, active battles and downloads undisturbed.
             raise
         except Exception:
             self.kill_all_related_processes()

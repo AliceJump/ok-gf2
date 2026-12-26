@@ -1,4 +1,4 @@
-"""兼容 ok-script 2.0.5 的退出清理；真实权限失败仍明确报告。"""
+"""Safe shutdown patch: never activate destroyed windows and verify launcher PID/path."""
 
 import logging
 import os
@@ -10,12 +10,11 @@ _installed = False
 
 
 def guard_destroy(original, is_window):
-    """只对仍有效的游戏窗口执行原销毁逻辑。"""
+    """Run original on_destroy only while the target HWND is still valid."""
 
     @wraps(original)
     def guarded(self):
-        """跳过已失效窗口，避免退出时激活不存在的窗口。"""
-        hwnd = self.hwnd_window.hwnd
+        hwnd = getattr(getattr(self, "hwnd_window", None), "hwnd", None)
         if hwnd and is_window(hwnd):
             return original(self)
         return None
@@ -24,7 +23,7 @@ def guard_destroy(original, is_window):
 
 
 def stop_launcher(pid, executable, timeout, process_factory, logger):
-    """核对进程路径后终止启动器，返回是否退出并报告权限失败。"""
+    """Verify executable path before terminating launcher PID."""
     if not pid or not executable:
         return False
     try:
@@ -44,35 +43,40 @@ def stop_launcher(pid, executable, timeout, process_factory, logger):
         return False
 
 
-def install_shutdown_patch():
-    """幂等安装退出保护，兼容普通和 DML 依赖中的日志接口。"""
+def install_shutdown_patch() -> bool:
+    """Install idempotent window-destroy and launcher-shutdown guards."""
     global _installed
     if _installed:
-        return
-    import pyappify
+        return True
 
     try:
         from ok.device.interaction_methods.genshin import GenshinInteraction
     except ModuleNotFoundError as error:
-        if error.name not in {"ok.device", "ok.device.interaction_methods", "ok.device.interaction_methods.genshin"}:
+        if error.name not in {"ok", "ok.device", "ok.device.interaction_methods", "ok.device.interaction_methods.genshin"}:
             raise
-        logging.getLogger(__name__).info("旧版 ok-script 无桌面交互模块，跳过窗口退出保护")
     else:
         import win32gui
 
         GenshinInteraction.on_destroy = guard_destroy(GenshinInteraction.on_destroy, win32gui.IsWindow)
 
-    def kill_launcher(timeout=30, exit_event=None):
-        """取消退出时不终止启动器，缺少私有日志接口时使用标准日志。"""
-        if exit_event is not None and exit_event.is_set():
-            return False
-        return stop_launcher(
-            pyappify.pid,
-            pyappify.pyappify_executable,
-            timeout,
-            psutil.Process,
-            getattr(pyappify, "_get_logger", lambda: logging.getLogger(__name__))(),
-        )
+    try:
+        import pyappify
+    except ModuleNotFoundError:
+        pyappify = None
 
-    pyappify.kill_pyappify = kill_launcher
+    if pyappify is not None:
+        def kill_launcher(timeout=30, exit_event=None):
+            if exit_event is not None and exit_event.is_set():
+                return False
+            return stop_launcher(
+                getattr(pyappify, "pid", None),
+                getattr(pyappify, "pyappify_executable", None),
+                timeout,
+                psutil.Process,
+                getattr(pyappify, "_get_logger", lambda: logging.getLogger(__name__))(),
+            )
+
+        pyappify.kill_pyappify = kill_launcher
+
     _installed = True
+    return True

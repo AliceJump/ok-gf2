@@ -1,0 +1,190 @@
+{
+  "purpose": "Saved PC screenshots: inactive supplies tab unreadable, adjacent story tab readable. Reconstruct only header and bottom tabs into a blank original-size frame.",
+  "coordinate_system": "All OCR boxes and crop x/y are original full-frame pixels; image crops must be placed at their x/y offset without rescaling.",
+  "captures": {
+    "story": {
+      "width": 1913,
+      "height": 1040,
+      "source_sha256": "a2cb452c3b5ff0b1cd6f9042076071b20e1ad1a1c2391527ad19928b59587136",
+      "crops": {
+        "header": {
+          "path": "story-header.png",
+          "x": 765,
+          "y": 16,
+          "width": 383,
+          "height": 98,
+          "sha256": "c9636d9bd9980d72e81454f7e8e1c861862a49a339b0da30b43388c6241b3e69"
+        },
+        "tabs": {
+          "path": "story-tabs.png",
+          "x": 1530,
+          "y": 936,
+          "width": 364,
+          "height": 94,
+          "sha256": "b9d4e71cd6dda4c28885ae5e04401351ecb2565acbe35b01e0e52f64ab6b39e9"
+        }
+      },
+      "full_boxes": [
+        {
+          "name": "剧情",
+          "confidence": 0.9999284744262695,
+          "x": 1596.0,
+          "y": 975.0,
+          "width": 52.0,
+          "height": 33.0
+        }
+      ],
+      "header_boxes": [
+        {
+          "name": "静默突触·转篇",
+          "confidence": 0.9626724123954773,
+          "x": 892.0,
+          "y": 31.0,
+          "width": 120.0,
+          "height": 21.5
+        },
+        {
+          "name": "剧情模式",
+          "confidence": 0.9980488419532776,
+          "x": 890.5,
+          "y": 58.0,
+          "width": 124.5,
+          "height": 36.0
+        }
+      ],
+      "tabs_boxes": [
+        {
+          "name": "剧情",
+          "confidence": 0.9998980760574341,
+          "x": 1597.5,
+          "y": 977.0,
+          "width": 51.5,
+          "height": 29.0
+        }
+      ],
+      "right_tab_boxes": []
+    },
+    "supply": {
+      "width": 1914,
+      "height": 1051,
+      "source_sha256": "1ac231c3a0f6eccb3c556b03fec5e1b5c510ae59f60e2cbbfab4aee46f8d6c79",
+      "crops": {
+        "header": {
+          "path": "supply-header.png",
+          "x": 766,
+          "y": 16,
+          "width": 382,
+          "height": 100,
+          "sha256": "08f665eaba79cb1ad59b6540b923d50c70742ecba90d66abc8605a3202fa8c2a"
+        },
+        "tabs": {
+          "path": "supply-tabs.png",
+          "x": 1531,
+          "y": 946,
+          "width": 364,
+          "height": 94,
+          "sha256": "ca2824f4cdf7f314051b7a7e4240bfea754bfc227a12efdad532973a42697e87"
+        }
+      },
+      "full_boxes": [
+        {
+          "name": "静默突触·转篇",
+          "confidence": 0.9642824530601501,
+          "x": 891.0,
+          "y": 29.0,
+          "width": 122.0,
+          "height": 26.0
+        },
+        {
+          "name": "物资模式",
+          "confidence": 0.9981977939605713,
+          "x": 889.0,
+          "y": 60.0,
+          "width": 128.0,
+          "height": 34.0
+        },
+        {
+          "name": "物资",
+          "confidence": 0.9995377063751221,
+          "x": 1776.0,
+          "y": 973.0,
+          "width": 58.0,
+          "height": 39.0
+        },
+        {
+          "name": "情",
+          "confidence": 0.9983729124069214,
+          "x": 1615.0,
+          "y": 985.0,
+          "width": 30.0,
+          "height": 17.0
+        }
+      ],
+      "header_boxes": [
+        {
+          "name": "静默突触·转篇",
+          "confidence": 0.9408983588218689,
+          "x": 893.0,
+          "y": 32.0,
+          "width": 120.0,
+          "height": 22.5
+        },
+        {
+          "name": "物资模式",
+          "confidence": 0.9951061010360718,
+          "x": 891.5,
+          "y": 61.0,
+          "width": 124.5,
+          "height": 35.5
+        }
+      ],
+      "tabs_boxes": [
+        {
+          "name": "剧情",
+          "confidence": 0.9993369579315186,
+          "x": 1598.0,
+          "y": 978.0,
+          "width": 52.0,
+          "height": 30.5
+        },
+        {
+          "name": "物资",
+          "confidence": 0.9990960359573364,
+          "x": 1780.0,
+          "y": 978.0,
+          "width": 52.5,
+          "height": 31.0
+        }
+      ],
+      "right_tab_boxes": [
+        {
+          "name": "物资",
+          "confidence": 0.9994044899940491,
+          "x": 1780.0,
+          "y": 978.0,
+          "width": 53.0,
+          "height": 31.0
+        }
+      ],
+      "measurements": {
+        "story_center": [
+          1624.0,
+          993.0
+        ],
+        "supply_center": [
+          1806.5,
+          993.5
+        ],
+        "center_spacing_x": 182.5,
+        "remaining_right_edge": 290.0,
+        "spacing_to_right_edge_ratio": 0.6293103448275862,
+        "selected_supply_button_rect": [
+          1723,
+          971,
+          167,
+          47
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "width": 1918,
+  "height": 1053,
+  "source_size": [
+    3838,
+    2133
+  ],
+  "source": "gf2-20260927T061009.268499Z.png",
+  "normalization": "OCR coordinates rounded per axis to 1918x1053; title and lower-card crops only",
+  "home": [
+    {
+      "name": "限时开启",
+      "x": 1688,
+      "y": 240,
+      "width": 154,
+      "height": 41
+    }
+  ],
+  "menu": [
+    {
+      "name": "限时开启",
+      "x": 62,
+      "y": 147,
+      "width": 226,
+      "height": 66
+    },
+    {
+      "name": "21天14小时后关闭",
+      "x": 1488,
+      "y": 159,
+      "width": 216,
+      "height": 31
+    },
+    {
+      "name": "14小时49分",
+      "x": 1708,
+      "y": 201,
+      "width": 112,
+      "height": 27
+    },
+    {
+      "name": "定期参与活动可获得丰厚报酬",
+      "x": 66,
+      "y": 213,
+      "width": 328,
+      "height": 31
+    },
+    {
+      "name": "边界推进I",
+      "x": 1702,
+      "y": 227,
+      "width": 132,
+      "height": 39
+    },
+    {
+      "name": "常驻开启中",
+      "x": 1714,
+      "y": 341,
+      "width": 108,
+      "height": 27
+    },
+    {
+      "name": "遗珍回收I",
+      "x": 1702,
+      "y": 366,
+      "width": 132,
+      "height": 39
+    },
+    {
+      "name": "开启中",
+      "x": 332,
+      "y": 585,
+      "width": 64,
+      "height": 21
+    },
+    {
+      "name": "已结束",
+      "x": 82,
+      "y": 592,
+      "width": 66,
+      "height": 19
+    },
+    {
+      "name": "金翅雀与橄榄枝",
+      "x": 80,
+      "y": 875,
+      "width": 208,
+      "height": 39
+    },
+    {
+      "name": "静默突触",
+      "x": 368,
+      "y": 881,
+      "width": 131,
+      "height": 39
+    },
+    {
+      "name": "14小时49分",
+      "x": 128,
+      "y": 943,
+      "width": 112,
+      "height": 27
+    },
+    {
+      "name": "36天18小时",
+      "x": 376,
+      "y": 950,
+      "width": 117,
+      "height": 27
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "width": 1918,
+  "height": 1053,
+  "image_sha256": "708c4a654d65576afb20d878f88e26eee56ea82d90888c1c89fa6fce53fd9a67",
+  "records": [
+    {
+      "name": "1/5",
+      "confidence": 0.9878832697868347,
+      "x": 933.0,
+      "y": 210.0,
+      "width": 52.0,
+      "height": 31.0
+    },
+    {
+      "name": "拂晓之光补给包",
+      "confidence": 0.9981316328048706,
+      "x": 793.0,
+      "y": 249.0,
+      "width": 328.0,
+      "height": 55.0
+    },
+    {
+      "name": "坍塌晶条",
+      "confidence": 0.9984328150749207,
+      "x": 513.0,
+      "y": 378.0,
+      "width": 102.0,
+      "height": 35.0
+    },
+    {
+      "name": "增域存量条T2",
+      "confidence": 0.9989628195762634,
+      "x": 879.0,
+      "y": 380.0,
+      "width": 150.0,
+      "height": 29.0
+    },
+    {
+      "name": "数据链路",
+      "confidence": 0.9999276995658875,
+      "x": 1241.0,
+      "y": 378.0,
+      "width": 104.0,
+      "height": 35.0
+    },
+    {
+      "name": "大容量内存条",
+      "confidence": 0.9874050617218018,
+      "x": 515.0,
+      "y": 483.0,
+      "width": 144.0,
+      "height": 35.0
+    },
+    {
+      "name": "转录导体·序三",
+      "confidence": 0.9913517236709595,
+      "x": 879.0,
+      "y": 487.0,
+      "width": 154.0,
+      "height": 29.0
+    },
+    {
+      "name": "萨狄斯金",
+      "confidence": 0.9995123147964478,
+      "x": 1240.0,
+      "y": 481.0,
+      "width": 105.0,
+      "height": 40.0
+    },
+    {
+      "name": "5000",
+      "confidence": 0.9780069589614868,
+      "x": 1179.0,
+      "y": 514.0,
+      "width": 34.0,
+      "height": 15.0
+    },
+    {
+      "name": "请在以上奖励中选择1项",
+      "confidence": 0.9998540282249451,
+      "x": 829.0,
+      "y": 685.0,
+      "width": 254.0,
+      "height": 33.0
+    },
+    {
+      "name": "取消",
+      "confidence": 0.9998931884765625,
+      "x": 745.0,
+      "y": 755.0,
+      "width": 62.0,
+      "height": 39.0
+    },
+    {
+      "name": "O",
+      "confidence": 0.5321772694587708,
+      "x": 997.0,
+      "y": 750.0,
+      "width": 48.0,
+      "height": 49.0
+    },
+    {
+      "name": "下一",
+      "confidence": 0.9652320146560669,
+      "x": 1143.0,
+      "y": 759.0,
+      "width": 44.0,
+      "height": 31.0
+    },
+    {
+      "name": "个",
+      "confidence": 0.9967002272605896,
+      "x": 1181.0,
+      "y": 761.0,
+      "width": 36.0,
+      "height": 23.0
+    }
+  ],
+  "source": "dist/ok-gf2-fork-1.2.72.20-win-x64/app/screenshots/11-07-44.594_pass_daily_rewards_failed_original.png",
+  "notes": "Full-frame ONNXPaddleOcr replay on saved failure screenshot; Next label is split into 下一 and 个. No game input."
+}

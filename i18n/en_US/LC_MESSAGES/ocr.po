@@ -345,11 +345,8 @@ msgstr "免费"
 # From arena: self.wait_click_ocr(match=['战役推进'], ...)
 # From bingqi: self.wait_click_ocr(match=['战役推进'], ...)
 # From battle: self.wait_click_ocr(match=['战役推进'], ...)
-msgid "战役推进"
-msgstr "Campaign"
-
-msgid "补给作战"
-msgstr "Supply Missions"
+msgid "Campaign"
+msgstr "战役推进"
 
 # From arena: self.wait_click_ocr(match=['模拟作战'], ...)
 # From bingqi: self.wait_click_ocr(match=['模拟作战'], ...)
