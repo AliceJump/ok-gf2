@@ -1,0 +1,16 @@
+{
+  "source": "13-14-50.372_daily_自主循环_failed_original.png",
+  "sha256": "d586516f1bcd2684f69932248d1fed4a1f87da73f264018924d2bb539ea6f5d5",
+  "width": 1918,
+  "height": 1007,
+  "records": [
+    {"name": "战役推进", "x": 1572, "y": 90, "width": 276, "height": 75},
+    {"name": "限时开启", "x": 1702, "y": 230, "width": 142, "height": 41},
+    {"name": "活动层", "x": 1738, "y": 415, "width": 108, "height": 43},
+    {"name": "巡录", "x": 1093, "y": 934, "width": 52, "height": 28},
+    {"name": "编队", "x": 1193, "y": 932, "width": 50, "height": 30},
+    {"name": "活动", "x": 1295, "y": 936, "width": 50, "height": 22},
+    {"name": "委托", "x": 1393, "y": 932, "width": 55, "height": 30},
+    {"name": "班组", "x": 1492, "y": 934, "width": 54, "height": 28}
+  ]
+}

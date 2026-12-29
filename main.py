@@ -1,8 +1,12 @@
-import ok
+if __name__ == '__main__':
+    from src.launcher_compat import prepare_startup
 
-from src.config import config
+    prepare_startup()
 
-if __name__ == "__main__":
-    config = config
-    ok = ok.OK(config)
-    ok.start()
+    from ok import OK
+    from src.config import config
+    from src.tasks.daily.config_migration import migrate_daily_configs
+
+    migrate_daily_configs(config.get('config_folder', 'configs'))
+    app = OK(config)
+    app.start()

@@ -1,0 +1,106 @@
+{
+  "image": "current_20261011.png",
+  "source": "local_capture",
+  "source_sha256": "3c2217038f4edbf25742219e977cf4dcdae68e7408d7278ac31e679568221045",
+  "source_size": [
+    1492,
+    831
+  ],
+  "fixture_size": [
+    1492,
+    831
+  ],
+  "uniform_scale": 1.0,
+  "resampling": "none; byte-identical supplied image",
+  "raw_ocr_source": "build/tea-topics-20261011/current.json#raw_ocr",
+  "raw_ocr": [
+    {
+      "name": "自动",
+      "confidence": 0.9995744228363037,
+      "x": 1298.0,
+      "y": 23.0,
+      "width": 49.0,
+      "height": 21.0
+    },
+    {
+      "name": "跳过",
+      "confidence": 0.9998981952667236,
+      "x": 1405.0,
+      "y": 20.0,
+      "width": 51.0,
+      "height": 27.0
+    },
+    {
+      "name": "关于训练",
+      "confidence": 0.9989843964576721,
+      "x": 194.0,
+      "y": 251.0,
+      "width": 84.0,
+      "height": 25.0
+    },
+    {
+      "name": "√",
+      "confidence": 0.7686455249786377,
+      "x": 438.0,
+      "y": 255.0,
+      "width": 20.0,
+      "height": 18.0
+    },
+    {
+      "name": "关于往事",
+      "confidence": 0.9989109039306641,
+      "x": 1061.0,
+      "y": 251.0,
+      "width": 81.0,
+      "height": 25.0
+    },
+    {
+      "name": "关于医疗",
+      "confidence": 0.9991492033004761,
+      "x": 140.0,
+      "y": 388.0,
+      "width": 82.0,
+      "height": 28.0
+    },
+    {
+      "name": "关于伙伴",
+      "confidence": 0.9975284934043884,
+      "x": 1114.0,
+      "y": 386.0,
+      "width": 83.0,
+      "height": 28.0
+    },
+    {
+      "name": "关于收集",
+      "confidence": 0.999113917350769,
+      "x": 202.0,
+      "y": 532.0,
+      "width": 84.0,
+      "height": 26.0
+    },
+    {
+      "name": "关于仇恨",
+      "confidence": 0.9990007877349854,
+      "x": 1049.0,
+      "y": 533.0,
+      "width": 82.0,
+      "height": 28.0
+    },
+    {
+      "name": "寇尔芙",
+      "confidence": 0.9988241195678711,
+      "x": 701.0,
+      "y": 674.0,
+      "width": 82.0,
+      "height": 27.0
+    },
+    {
+      "name": "指挥官，你的专属医疗人形寇尔芙为你服务哦",
+      "confidence": 0.988695502281189,
+      "x": 510.0,
+      "y": 713.0,
+      "width": 452.0,
+      "height": 25.0
+    }
+  ]
+}

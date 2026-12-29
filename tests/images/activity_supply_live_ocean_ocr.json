@@ -1,0 +1,48 @@
+{
+  "width": 1918,
+  "height": 1053,
+  "menu_source": "08-38-07.355_activity_supply_failed_original.png",
+  "overview_source": "codex-clipboard-a7ded79d-524d-446d-abec-856ca719a591.png",
+  "detail_source": "08-54-57.761_activity_supply_failed_original.png",
+  "menu": [
+    {"name": "限时开启", "x": 66, "y": 150, "width": 212, "height": 58},
+    {"name": "定期参与活动可获得丰厚报酬", "x": 66, "y": 212, "width": 320, "height": 33},
+    {"name": "常驻开启中", "x": 1714, "y": 341, "width": 110, "height": 27},
+    {"name": "遗珍回收", "x": 1702, "y": 364, "width": 132, "height": 41},
+    {"name": "已结束", "x": 80, "y": 590, "width": 68, "height": 23},
+    {"name": "开启中", "x": 326, "y": 586, "width": 72, "height": 29},
+    {"name": "热寂悖论", "x": 120, "y": 874, "width": 124, "height": 41},
+    {"name": "直播重连世界海", "x": 334, "y": 880, "width": 197, "height": 31},
+    {"name": "4天20小时", "x": 130, "y": 942, "width": 102, "height": 29},
+    {"name": "20天0小时", "x": 378, "y": 942, "width": 103, "height": 29}
+  ],
+  "overview": [
+    {"name": "3", "x": 1852, "y": 22, "width": 18, "height": 22},
+    {"name": "直播重连世界海", "x": 58, "y": 134, "width": 598, "height": 97},
+    {"name": "活动结束时间：2026.12.15/08:59", "x": 40, "y": 241, "width": 365, "height": 33},
+    {"name": "区兑换关闭时间：2026.12.21/04:59", "x": 100, "y": 281, "width": 358, "height": 28},
+    {"name": "开播推流", "x": 213, "y": 752, "width": 128, "height": 50},
+    {"name": "热度排行", "x": 258, "y": 855, "width": 129, "height": 44},
+    {"name": "挑战模式", "x": 983, "y": 913, "width": 128, "height": 41},
+    {"name": "物资模式", "x": 1243, "y": 908, "width": 126, "height": 47},
+    {"name": "剧情模式", "x": 1504, "y": 913, "width": 121, "height": 41},
+    {"name": "礼物打赏", "x": 213, "y": 954, "width": 126, "height": 42},
+    {"name": "未开启", "x": 987, "y": 956, "width": 104, "height": 35},
+    {"name": "完成度60%", "x": 1241, "y": 948, "width": 128, "height": 46},
+    {"name": "完成度0%", "x": 1504, "y": 950, "width": 110, "height": 43}
+  ],
+  "detail": [
+    {"name": "物资模式", "x": 893, "y": 58, "width": 134, "height": 41},
+    {"name": "推荐等级42", "x": 1448, "y": 74, "width": 139, "height": 39},
+    {"name": "打榜任务V", "x": 1450, "y": 113, "width": 160, "height": 41},
+    {"name": "挑战目标", "x": 1464, "y": 243, "width": 100, "height": 28},
+    {"name": "敌方单位", "x": 1464, "y": 395, "width": 100, "height": 29},
+    {"name": "KF-1-3", "x": 420, "y": 496, "width": 103, "height": 35},
+    {"name": "KF-1-4", "x": 873, "y": 496, "width": 100, "height": 35},
+    {"name": "KF-1-5", "x": 1323, "y": 496, "width": 100, "height": 35},
+    {"name": "作战奖励", "x": 1466, "y": 775, "width": 96, "height": 29},
+    {"name": "消耗1", "x": 1464, "y": 911, "width": 116, "height": 27},
+    {"name": "自律", "x": 1500, "y": 967, "width": 56, "height": 30},
+    {"name": "挑战", "x": 1744, "y": 967, "width": 58, "height": 30}
+  ]
+}

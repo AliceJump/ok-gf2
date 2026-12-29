@@ -1,8 +1,15 @@
+from types import SimpleNamespace
 import unittest
-from unittest.mock import MagicMock, call, patch
+from unittest.mock import MagicMock, Mock, call, patch
 
 from src.tasks.CommunityClient import CommunityMixin
-from src.tasks.daily.daily_reward_mixin import DailyRewardMixin
+from src.tasks.DailyTask import DailyTask
+from src.tasks.daily.CommunityTask import (
+    CommunityTask,
+    mask_community_account,
+    parse_community_accounts,
+)
+from src.tasks.daily.DailyRoutineTask import DailyRoutineTask
 
 EXPECTED_LOGIN_BODY = {
     "account_name": "dAEh-x8mjMkixHvsCV1Zj_fiitolGsTRI_ocbPRDkdE",
@@ -136,8 +143,8 @@ class TestCommunityCalendarSignIn(unittest.TestCase):
         self.assertEqual(body, EXPECTED_LOGIN_BODY)
 
     def test_daily_entry_does_not_report_unverified_checkin_as_success(self):
-        class DailyClient(Client, DailyRewardMixin):
-            pass
+        class DailyClient(Client):
+            community_daily = DailyTask.community_daily
 
         client = DailyClient()
         client.config = {"用户名": "example@example.com", "密码": "fake"}
@@ -299,3 +306,101 @@ class TestCommunityCalendarSignIn(unittest.TestCase):
             c.args[3] for c in self.client.request_json.call_args_list if c.args[1].endswith("/community/item/exchange")
         ]
         self.assertEqual(exchange_calls, [{"exchange_id": 1}, {"exchange_id": 1}, {"exchange_id": 2}])
+
+
+class TestCommunityTaskModule(unittest.TestCase):
+    def _make_task(self, **cfg):
+        executor = SimpleNamespace(scene=None, current_task=None)
+        task = CommunityTask(executor, None)
+        task.config = dict(task.default_config, **cfg)
+        task.sleep = Mock()
+        task.info_set = Mock()
+        task.log_info = Mock()
+        task.log_error = Mock()
+        return task
+
+    def test_parse_community_accounts_supports_primary_multiline_colons_and_dedupe(self):
+        accounts = parse_community_accounts(
+            "13800138000",
+            "pass:with:colon",
+            "# comment\n"
+            "13800138000:duplicate\n"
+            "example@example.com:mail:pass\n"
+            "EXAMPLE@example.com:dup_case\n"
+            "13900139000：cn_colon_pwd\n"
+            "invalid_line_without_sep\n",
+        )
+        self.assertEqual(
+            accounts,
+            [
+                ("13800138000", "pass:with:colon"),
+                ("example@example.com", "mail:pass"),
+                ("13900139000", "cn_colon_pwd"),
+            ],
+        )
+
+    def test_mask_community_account_hides_middle_characters(self):
+        self.assertEqual(mask_community_account("13800138000"), "138****8000")
+        self.assertEqual(mask_community_account("example@example.com"), "ex***@example.com")
+        self.assertEqual(mask_community_account("a@b.cn"), "a***@b.cn")
+
+    def test_unconfigured_accounts_skip_cleanly(self):
+        task = self._make_task()
+        task.run_community_flow = Mock()
+        self.assertEqual(task.execute_module(), "skipped")
+        task.run_community_flow.assert_not_called()
+
+    def test_multi_account_execution_honors_auto_exchange_toggle(self):
+        task = self._make_task(
+            用户名="13800138000",
+            密码="p1",
+            更多账号="example@example.com:p2",
+            自动积分兑换=False,
+        )
+        task.run_community_flow = Mock(return_value=True)
+        self.assertTrue(task.execute_module())
+        self.assertEqual(
+            task.run_community_flow.call_args_list,
+            [
+                call("13800138000", "p1", auto_exchange=False),
+                call("example@example.com", "p2", auto_exchange=False),
+            ],
+        )
+
+    def test_daily_routine_runs_community_daily_once_and_non_blocking_across_accounts(self):
+        from TestDailyModules import RoutineScenario
+
+        scenario = RoutineScenario(
+            modules=DailyRoutineTask.modules,
+            selected={
+                "activity_checkins": False,
+                "weekly_tasks": False,
+                "activity_area": False,
+                "native_loop": False,
+                "event_supply": False,
+                "community_daily": True,
+                "supplemental_rewards": True,
+                "pass_rewards": True,
+            },
+            outcomes={"community_daily": [False]},
+        )
+        scenario.task.config["自动切换账号"] = True
+        switch_calls = 0
+
+        def switch_once():
+            nonlocal switch_calls
+            switch_calls += 1
+            if switch_calls == 1:
+                scenario.task._current_account_uid = "200002"
+                return True
+            return "no_more_accounts"
+
+        scenario.task.switch_to_next_saved_account = Mock(side_effect=switch_once)
+        self.assertTrue(scenario.task.execute_module())
+        self.assertEqual(scenario.executed.count("community_daily"), 1)
+        self.assertEqual(scenario.executed.count("supplemental_rewards"), 2)
+        self.assertEqual(scenario.executed.count("pass_rewards"), 2)
+        self.assertEqual(scenario.task.account_results[0]["module_results"]["community_daily"], "skipped")
+        self.assertEqual(scenario.task.account_results[1]["module_results"]["community_daily"], "skipped")
+        self.assertIn("已在首轮完成", scenario.task.account_results[1]["module_details"]["community_daily"])
+

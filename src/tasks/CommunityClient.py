@@ -511,7 +511,7 @@ class CommunityMixin:
             self._active_auth_token = None
             self._topic_like_states = {}
 
-    def run_community_flow(self, user: str, pwd: str) -> bool:
+    def run_community_flow(self, user: str, pwd: str, *, auto_exchange: bool = True) -> bool:
         if not isinstance(user, str) or not user.strip() or not isinstance(pwd, str) or not pwd.strip():
             self.log_info("未配置社区账号或密码")
             return False
@@ -521,7 +521,8 @@ class CommunityMixin:
 
         if token:
             signed = self.daily_tasks(token)
-            self.auto_exchange(token)
+            if auto_exchange:
+                self.auto_exchange(token)
             return signed
 
         self.log_info("未登录")

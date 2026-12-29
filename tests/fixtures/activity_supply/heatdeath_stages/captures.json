@@ -1,0 +1,793 @@
+{
+  "purpose": "Six real November 5 failure strips and unchanged full-frame OCR boxes remapped to each crop; no live game input.",
+  "captures": [
+    {
+      "path": "08-50-17.848.png",
+      "source": "08-50-17.848_activity_supply_failed_original.png",
+      "source_sha256": "5408286870c2d2dc9b606d15052bf2adc4319c5894277f32ee9cfc7c571f6518",
+      "source_width": 1918,
+      "source_height": 1053,
+      "crop": [
+        265,
+        445,
+        1490,
+        560
+      ],
+      "sha256": "df9a30f96ee961641e11142a9c0a2894cdc9acbc7d0315f9bef65b4159aa2827",
+      "boxes": [
+        {
+          "name": "DF-1-3",
+          "confidence": 0.9991683959960938,
+          "x": 163.0,
+          "y": 53.0,
+          "width": 93.0,
+          "height": 28.0
+        },
+        {
+          "name": "DF-1-4",
+          "confidence": 0.9989893436431885,
+          "x": 610.0,
+          "y": 55.0,
+          "width": 96.0,
+          "height": 26.0
+        },
+        {
+          "name": "DF-1-5",
+          "confidence": 0.9989511370658875,
+          "x": 1062.0,
+          "y": 55.0,
+          "width": 94.0,
+          "height": 26.0
+        }
+      ],
+      "header": {
+        "path": "08-50-17.848-header.png",
+        "region": [
+          0.44,
+          0.015,
+          0.56,
+          0.12
+        ],
+        "crop": [
+          844,
+          16,
+          1074,
+          126
+        ],
+        "sha256": "2cc78dabef4b0a3ef4d288296ab9db346692ac4482afb00ac4ec57c176dd6e44",
+        "ocr_scale": 2,
+        "coordinate_space": "original full-frame pixels",
+        "boxes": [
+          {
+            "name": "热寂悖论",
+            "confidence": 0.9806479215621948,
+            "x": 920.5,
+            "y": 33.0,
+            "width": 74.5,
+            "height": 22.5
+          },
+          {
+            "name": "物资模式",
+            "confidence": 0.9994254112243652,
+            "x": 896.0,
+            "y": 62.5,
+            "width": 124.5,
+            "height": 34.0
+          }
+        ]
+      },
+      "full_boxes": [
+        {
+          "name": "3",
+          "confidence": 0.9977476000785828,
+          "x": 1838.0,
+          "y": 37.0,
+          "width": 16.0,
+          "height": 19.0
+        },
+        {
+          "name": "4",
+          "confidence": 0.599075436592102,
+          "x": 89.0,
+          "y": 459.0,
+          "width": 32.0,
+          "height": 33.0
+        },
+        {
+          "name": "DF-1-3",
+          "confidence": 0.9991683959960938,
+          "x": 428.0,
+          "y": 498.0,
+          "width": 93.0,
+          "height": 28.0
+        },
+        {
+          "name": "F-1-2",
+          "confidence": 0.9969745874404907,
+          "x": 2.0,
+          "y": 502.0,
+          "width": 68.0,
+          "height": 22.0
+        },
+        {
+          "name": "DF-1-4",
+          "confidence": 0.9989893436431885,
+          "x": 875.0,
+          "y": 500.0,
+          "width": 96.0,
+          "height": 26.0
+        },
+        {
+          "name": "DF-1-5",
+          "confidence": 0.9989511370658875,
+          "x": 1327.0,
+          "y": 500.0,
+          "width": 94.0,
+          "height": 26.0
+        },
+        {
+          "name": "章节奖励已全部领取",
+          "confidence": 0.999907374382019,
+          "x": 34.0,
+          "y": 983.0,
+          "width": 218.0,
+          "height": 33.0
+        }
+      ]
+    },
+    {
+      "path": "08-51-12.179.png",
+      "source": "08-51-12.179_activity_supply_failed_original.png",
+      "source_sha256": "1e9a66810e4dc5bfbe279290a1980bdef359560a12b3528691997ae408d7629d",
+      "source_width": 1918,
+      "source_height": 1053,
+      "crop": [
+        265,
+        445,
+        1490,
+        560
+      ],
+      "sha256": "ce65c24d8b5ec21000d4110832a82f07b02428d9aacc6cd683e0f802c31cf0a8",
+      "boxes": [
+        {
+          "name": "DF-1-3",
+          "confidence": 0.9991683959960938,
+          "x": 163.0,
+          "y": 53.0,
+          "width": 93.0,
+          "height": 28.0
+        },
+        {
+          "name": "DF-1-4",
+          "confidence": 0.9989846348762512,
+          "x": 610.0,
+          "y": 55.0,
+          "width": 96.0,
+          "height": 26.0
+        },
+        {
+          "name": "DF-1-5",
+          "confidence": 0.9989511370658875,
+          "x": 1062.0,
+          "y": 55.0,
+          "width": 94.0,
+          "height": 26.0
+        }
+      ],
+      "header": {
+        "path": "08-51-12.179-header.png",
+        "region": [
+          0.44,
+          0.015,
+          0.56,
+          0.12
+        ],
+        "crop": [
+          844,
+          16,
+          1074,
+          126
+        ],
+        "sha256": "a124d585d9b6a97ffc24e04033f89808b16bc8acc02e44aae7d27d4b07b6de40",
+        "ocr_scale": 2,
+        "coordinate_space": "original full-frame pixels",
+        "boxes": [
+          {
+            "name": "热寂悖论",
+            "confidence": 0.9806322455406189,
+            "x": 920.5,
+            "y": 33.0,
+            "width": 74.5,
+            "height": 22.5
+          },
+          {
+            "name": "物资模式",
+            "confidence": 0.9994242191314697,
+            "x": 896.0,
+            "y": 62.5,
+            "width": 124.5,
+            "height": 34.0
+          }
+        ]
+      },
+      "full_boxes": [
+        {
+          "name": "3",
+          "confidence": 0.9980021119117737,
+          "x": 1840.0,
+          "y": 37.0,
+          "width": 16.0,
+          "height": 19.0
+        },
+        {
+          "name": "F-1-2",
+          "confidence": 0.9969745874404907,
+          "x": 2.0,
+          "y": 502.0,
+          "width": 68.0,
+          "height": 22.0
+        },
+        {
+          "name": "DF-1-3",
+          "confidence": 0.9991683959960938,
+          "x": 428.0,
+          "y": 498.0,
+          "width": 93.0,
+          "height": 28.0
+        },
+        {
+          "name": "DF-1-4",
+          "confidence": 0.9989846348762512,
+          "x": 875.0,
+          "y": 500.0,
+          "width": 96.0,
+          "height": 26.0
+        },
+        {
+          "name": "DF-1-5",
+          "confidence": 0.9989511370658875,
+          "x": 1327.0,
+          "y": 500.0,
+          "width": 94.0,
+          "height": 26.0
+        },
+        {
+          "name": "章节奖励已全部领取",
+          "confidence": 0.9999086856842041,
+          "x": 34.0,
+          "y": 983.0,
+          "width": 218.0,
+          "height": 33.0
+        }
+      ]
+    },
+    {
+      "path": "08-52-06.360.png",
+      "source": "08-52-06.360_activity_supply_failed_original.png",
+      "source_sha256": "cab6719e0172e8b1e07950d9705b06373ae01318fd1e1251c42a0cd2e2931cfc",
+      "source_width": 1918,
+      "source_height": 1053,
+      "crop": [
+        265,
+        445,
+        1490,
+        560
+      ],
+      "sha256": "f7a68f43a7821c70bc33d0ee42ea9142a46ffe6ea5895b6d603778720d285f8d",
+      "boxes": [
+        {
+          "name": "DF-1-3",
+          "confidence": 0.9991683959960938,
+          "x": 163.0,
+          "y": 53.0,
+          "width": 93.0,
+          "height": 28.0
+        },
+        {
+          "name": "DF-1-4",
+          "confidence": 0.9989846348762512,
+          "x": 610.0,
+          "y": 55.0,
+          "width": 96.0,
+          "height": 26.0
+        },
+        {
+          "name": "DF-1-5",
+          "confidence": 0.9989511370658875,
+          "x": 1062.0,
+          "y": 55.0,
+          "width": 94.0,
+          "height": 26.0
+        }
+      ],
+      "header": {
+        "path": "08-52-06.360-header.png",
+        "region": [
+          0.44,
+          0.015,
+          0.56,
+          0.12
+        ],
+        "crop": [
+          844,
+          16,
+          1074,
+          126
+        ],
+        "sha256": "c63f0b4351b67d19bad6a6dc9a199d73f0e4bdd3efd6ed85bc6ad068a5fe0ace",
+        "ocr_scale": 2,
+        "coordinate_space": "original full-frame pixels",
+        "boxes": [
+          {
+            "name": "热寂悖论",
+            "confidence": 0.9806135892868042,
+            "x": 920.5,
+            "y": 33.0,
+            "width": 74.5,
+            "height": 22.5
+          },
+          {
+            "name": "物资模式",
+            "confidence": 0.9994210600852966,
+            "x": 896.0,
+            "y": 62.5,
+            "width": 124.5,
+            "height": 34.0
+          }
+        ]
+      },
+      "full_boxes": [
+        {
+          "name": "3",
+          "confidence": 0.9977681636810303,
+          "x": 1838.0,
+          "y": 37.0,
+          "width": 16.0,
+          "height": 19.0
+        },
+        {
+          "name": "V",
+          "confidence": 0.5938000679016113,
+          "x": 96.0,
+          "y": 465.0,
+          "width": 18.0,
+          "height": 20.0
+        },
+        {
+          "name": "DF-1-3",
+          "confidence": 0.9991683959960938,
+          "x": 428.0,
+          "y": 498.0,
+          "width": 93.0,
+          "height": 28.0
+        },
+        {
+          "name": "F-1-2",
+          "confidence": 0.9969745874404907,
+          "x": 2.0,
+          "y": 502.0,
+          "width": 68.0,
+          "height": 22.0
+        },
+        {
+          "name": "DF-1-4",
+          "confidence": 0.9989846348762512,
+          "x": 875.0,
+          "y": 500.0,
+          "width": 96.0,
+          "height": 26.0
+        },
+        {
+          "name": "DF-1-5",
+          "confidence": 0.9989511370658875,
+          "x": 1327.0,
+          "y": 500.0,
+          "width": 94.0,
+          "height": 26.0
+        },
+        {
+          "name": "章节奖励已全部领取",
+          "confidence": 0.9999053478240967,
+          "x": 34.0,
+          "y": 983.0,
+          "width": 218.0,
+          "height": 33.0
+        }
+      ]
+    },
+    {
+      "path": "09-07-21.903.png",
+      "source": "09-07-21.903_activity_supply_failed_original.png",
+      "source_sha256": "e70322caadde4e2fde2b0b0ee80d73fa8da5832e2e4de00a988ac3e594d0ec5f",
+      "source_width": 1918,
+      "source_height": 1053,
+      "crop": [
+        265,
+        445,
+        1490,
+        560
+      ],
+      "sha256": "d5136d388b3dc0eb83f7861285eb3742bcf40dcd454020934c81f9ef19a5fc24",
+      "boxes": [
+        {
+          "name": "DF-1-3",
+          "confidence": 0.9991683959960938,
+          "x": 163.0,
+          "y": 53.0,
+          "width": 93.0,
+          "height": 28.0
+        },
+        {
+          "name": "DF-1-4",
+          "confidence": 0.9989846348762512,
+          "x": 610.0,
+          "y": 55.0,
+          "width": 96.0,
+          "height": 26.0
+        },
+        {
+          "name": "DF-1-5",
+          "confidence": 0.9989511370658875,
+          "x": 1062.0,
+          "y": 55.0,
+          "width": 94.0,
+          "height": 26.0
+        }
+      ],
+      "header": {
+        "path": "09-07-21.903-header.png",
+        "region": [
+          0.44,
+          0.015,
+          0.56,
+          0.12
+        ],
+        "crop": [
+          844,
+          16,
+          1074,
+          126
+        ],
+        "sha256": "b82c68b6064d4e666b3c23b7286cd0317ecbac6e05659ef2c725f97279cf846b",
+        "ocr_scale": 2,
+        "coordinate_space": "original full-frame pixels",
+        "boxes": [
+          {
+            "name": "热寂悖论",
+            "confidence": 0.9807266592979431,
+            "x": 920.5,
+            "y": 33.0,
+            "width": 74.5,
+            "height": 22.5
+          },
+          {
+            "name": "物资模式",
+            "confidence": 0.9994236826896667,
+            "x": 896.0,
+            "y": 62.5,
+            "width": 124.5,
+            "height": 34.0
+          }
+        ]
+      },
+      "full_boxes": [
+        {
+          "name": "3",
+          "confidence": 0.6707299947738647,
+          "x": 1834.0,
+          "y": 31.0,
+          "width": 26.0,
+          "height": 27.0
+        },
+        {
+          "name": "DF-1-3",
+          "confidence": 0.9991683959960938,
+          "x": 428.0,
+          "y": 498.0,
+          "width": 93.0,
+          "height": 28.0
+        },
+        {
+          "name": "F-1-2",
+          "confidence": 0.9951683878898621,
+          "x": 2.0,
+          "y": 502.0,
+          "width": 66.0,
+          "height": 22.0
+        },
+        {
+          "name": "DF-1-4",
+          "confidence": 0.9989846348762512,
+          "x": 875.0,
+          "y": 500.0,
+          "width": 96.0,
+          "height": 26.0
+        },
+        {
+          "name": "DF-1-5",
+          "confidence": 0.9989511370658875,
+          "x": 1327.0,
+          "y": 500.0,
+          "width": 94.0,
+          "height": 26.0
+        },
+        {
+          "name": "章节奖励已全部领取",
+          "confidence": 0.9999029636383057,
+          "x": 34.0,
+          "y": 983.0,
+          "width": 218.0,
+          "height": 33.0
+        }
+      ]
+    },
+    {
+      "path": "09-08-17.302.png",
+      "source": "09-08-17.302_activity_supply_failed_original.png",
+      "source_sha256": "da4e3994329894fe0fb51144fdfbf73fc4c367ac876e5d3f7e094d866920fa56",
+      "source_width": 1918,
+      "source_height": 1053,
+      "crop": [
+        265,
+        445,
+        1490,
+        560
+      ],
+      "sha256": "56a3fea37ff16b11511fd42797f3fceb4db8f08ca7fe430d0a8ea0708ad27c17",
+      "boxes": [
+        {
+          "name": "DF-1-3",
+          "confidence": 0.9991683959960938,
+          "x": 163.0,
+          "y": 53.0,
+          "width": 93.0,
+          "height": 28.0
+        },
+        {
+          "name": "DF-1-4",
+          "confidence": 0.9989846348762512,
+          "x": 610.0,
+          "y": 55.0,
+          "width": 96.0,
+          "height": 26.0
+        },
+        {
+          "name": "DF-1-5",
+          "confidence": 0.9989511370658875,
+          "x": 1062.0,
+          "y": 55.0,
+          "width": 94.0,
+          "height": 26.0
+        }
+      ],
+      "header": {
+        "path": "09-08-17.302-header.png",
+        "region": [
+          0.44,
+          0.015,
+          0.56,
+          0.12
+        ],
+        "crop": [
+          844,
+          16,
+          1074,
+          126
+        ],
+        "sha256": "9849f737c6e66f59808fcb960ce96de36f4bdf064b7c7c888fcc658eeb16134b",
+        "ocr_scale": 2,
+        "coordinate_space": "original full-frame pixels",
+        "boxes": [
+          {
+            "name": "热寂悖论",
+            "confidence": 0.9807317852973938,
+            "x": 920.5,
+            "y": 33.0,
+            "width": 74.5,
+            "height": 22.5
+          },
+          {
+            "name": "物资模式",
+            "confidence": 0.9994201064109802,
+            "x": 896.0,
+            "y": 62.5,
+            "width": 124.5,
+            "height": 34.0
+          }
+        ]
+      },
+      "full_boxes": [
+        {
+          "name": "3",
+          "confidence": 0.9985969662666321,
+          "x": 1842.0,
+          "y": 39.0,
+          "width": 12.0,
+          "height": 17.0
+        },
+        {
+          "name": "V",
+          "confidence": 0.7763007283210754,
+          "x": 96.0,
+          "y": 465.0,
+          "width": 20.0,
+          "height": 20.0
+        },
+        {
+          "name": "DF-1-3",
+          "confidence": 0.9991683959960938,
+          "x": 428.0,
+          "y": 498.0,
+          "width": 93.0,
+          "height": 28.0
+        },
+        {
+          "name": "F-1-2",
+          "confidence": 0.9951683878898621,
+          "x": 2.0,
+          "y": 502.0,
+          "width": 66.0,
+          "height": 22.0
+        },
+        {
+          "name": "DF-1-4",
+          "confidence": 0.9989846348762512,
+          "x": 875.0,
+          "y": 500.0,
+          "width": 96.0,
+          "height": 26.0
+        },
+        {
+          "name": "DF-1-5",
+          "confidence": 0.9989511370658875,
+          "x": 1327.0,
+          "y": 500.0,
+          "width": 94.0,
+          "height": 26.0
+        },
+        {
+          "name": "章节奖励已全部领取",
+          "confidence": 0.9999035596847534,
+          "x": 34.0,
+          "y": 983.0,
+          "width": 218.0,
+          "height": 33.0
+        }
+      ]
+    },
+    {
+      "path": "09-09-12.885.png",
+      "source": "09-09-12.885_activity_supply_failed_original.png",
+      "source_sha256": "a34ca5ad2bd9e6d24d7fa68aaa1cd3b27843292c1044274a557ad1bb145a6f99",
+      "source_width": 1918,
+      "source_height": 1053,
+      "crop": [
+        265,
+        445,
+        1490,
+        560
+      ],
+      "sha256": "1a879f6a1607689a7620d1bc923a80ccfe12ea3c5ecfa5e0320a628d93d9755b",
+      "boxes": [
+        {
+          "name": "DF-1-3",
+          "confidence": 0.999093770980835,
+          "x": 158.0,
+          "y": 46.0,
+          "width": 101.0,
+          "height": 40.0
+        },
+        {
+          "name": "DF-1-4",
+          "confidence": 0.9989893436431885,
+          "x": 610.0,
+          "y": 55.0,
+          "width": 96.0,
+          "height": 26.0
+        },
+        {
+          "name": "DF-1-5",
+          "confidence": 0.9993839263916016,
+          "x": 1062.0,
+          "y": 53.0,
+          "width": 94.0,
+          "height": 28.0
+        }
+      ],
+      "header": {
+        "path": "09-09-12.885-header.png",
+        "region": [
+          0.44,
+          0.015,
+          0.56,
+          0.12
+        ],
+        "crop": [
+          844,
+          16,
+          1074,
+          126
+        ],
+        "sha256": "734edcf3211e554907d50fc2a69cba57202f3b9bc929256ff1ec52001d2a21e9",
+        "ocr_scale": 2,
+        "coordinate_space": "original full-frame pixels",
+        "boxes": [
+          {
+            "name": "热寂悖论",
+            "confidence": 0.9807087182998657,
+            "x": 920.5,
+            "y": 33.0,
+            "width": 74.5,
+            "height": 22.5
+          },
+          {
+            "name": "物资模式",
+            "confidence": 0.9994255304336548,
+            "x": 896.0,
+            "y": 62.5,
+            "width": 124.5,
+            "height": 34.0
+          }
+        ]
+      },
+      "full_boxes": [
+        {
+          "name": "3",
+          "confidence": 0.6901476383209229,
+          "x": 1834.0,
+          "y": 31.0,
+          "width": 26.0,
+          "height": 27.0
+        },
+        {
+          "name": "模",
+          "confidence": 0.8642858266830444,
+          "x": 963.0,
+          "y": 68.0,
+          "width": 18.0,
+          "height": 20.0
+        },
+        {
+          "name": "DF-1-3",
+          "confidence": 0.999093770980835,
+          "x": 423.0,
+          "y": 491.0,
+          "width": 101.0,
+          "height": 40.0
+        },
+        {
+          "name": "F-1-2",
+          "confidence": 0.9969469308853149,
+          "x": 2.0,
+          "y": 502.0,
+          "width": 68.0,
+          "height": 22.0
+        },
+        {
+          "name": "DF-1-4",
+          "confidence": 0.9989893436431885,
+          "x": 875.0,
+          "y": 500.0,
+          "width": 96.0,
+          "height": 26.0
+        },
+        {
+          "name": "DF-1-5",
+          "confidence": 0.9993839263916016,
+          "x": 1327.0,
+          "y": 498.0,
+          "width": 94.0,
+          "height": 28.0
+        },
+        {
+          "name": "章节奖励已全部领取",
+          "confidence": 0.9999148845672607,
+          "x": 34.0,
+          "y": 983.0,
+          "width": 218.0,
+          "height": 33.0
+        }
+      ]
+    }
+  ]
+}

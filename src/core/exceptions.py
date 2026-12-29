@@ -1,5 +1,5 @@
-"""ok-gf2-specific exception types used across task layers."""
+"""Domain exceptions raised by ok-gf2 tasks."""
 
 
 class SessionStopException(RuntimeError):
-    """请求结束当前执行会话，同时保留外层运行时失败通知。"""
+    """Stop the active game session immediately (e.g., disconnect to login)."""
