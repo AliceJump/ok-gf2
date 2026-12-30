@@ -77,6 +77,7 @@ config = {
         ["src.tasks.DeploymentTask", "DeploymentTask"],
         ["src.tasks.SimulationTask", "SimulationTask"],
         ["src.tasks.EventRewardTask", "EventRewardTask"],
+        ["src.tasks.TeaTask", "TeaTask"],
     ],
     "trigger_tasks": [  # 循环触发的任务
         ["src.tasks.TemplateMonitorTask", "TemplateMonitorTask"],
