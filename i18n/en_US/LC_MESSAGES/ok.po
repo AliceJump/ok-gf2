@@ -480,3 +480,21 @@ msgstr "V"
 
 msgid "预设名=自有名，多组用逗号分隔。留空保留全队，检查后开始作战"
 msgstr "Enter preset=owned pairs separated by commas. Leave blank to retain the full squad. Combat starts after verification."
+
+msgid "限时活动领奖"
+msgstr "Event rewards"
+
+msgid "从活动列表检查签到或召集令。习练奖励从关卡奖励弹窗开始"
+msgstr "Open the event list for sign-in or rally missions. For training, open the stage rewards panel first."
+
+msgid "领奖活动"
+msgstr "Reward event"
+
+msgid "回响计划"
+msgstr "Echo Plan"
+
+msgid "前线召集令"
+msgstr "Frontline Rally"
+
+msgid "模拟习练关卡奖励"
+msgstr "Simulation Training stage rewards"
