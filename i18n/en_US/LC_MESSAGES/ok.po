@@ -498,3 +498,15 @@ msgstr "Frontline Rally"
 
 msgid "模拟习练关卡奖励"
 msgstr "Simulation Training stage rewards"
+
+msgid "巧思茶歇"
+msgstr "Exquisite Teabreak"
+
+msgid "从活动列表或茶歇主页开始，领取可领蛋糕和等级奖励，核对人形进度与余额"
+msgstr "Start from the event list or Teabreak overview. Claim available cakes and level rewards, then check progress and balances."
+
+msgid "定位助力人形"
+msgstr "Doll to show"
+
+msgid "可填未满级人形全名，检查后停在其详情页。赠送和网页抽奖需手动完成"
+msgstr "Enter the full name of a doll below max level to stop on her details page. Send cakes and draw on the website manually."
