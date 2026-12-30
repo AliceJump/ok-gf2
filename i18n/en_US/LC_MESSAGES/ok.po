@@ -459,3 +459,24 @@ msgstr "Doll replacements"
 
 msgid "预设名=自有名，多组用逗号分隔。留空仅检查，候选须在我的人形当前页可见"
 msgstr "Enter preset=owned pairs separated by commas. Leave blank to inspect only. Candidates must be visible under My Dolls."
+
+msgid "模拟习练"
+msgstr "Simulation Training"
+
+msgid "从模拟习练关卡列表挑战一关，替换表留空时使用现有满编队伍"
+msgstr "Challenge one stage from the Simulation Training list. Leave replacements blank to use the current full squad."
+
+msgid "习练关卡"
+msgstr "Training stage"
+
+msgid "III"
+msgstr "III"
+
+msgid "IV"
+msgstr "IV"
+
+msgid "V"
+msgstr "V"
+
+msgid "预设名=自有名，多组用逗号分隔。留空保留全队，检查后开始作战"
+msgstr "Enter preset=owned pairs separated by commas. Leave blank to retain the full squad. Combat starts after verification."
