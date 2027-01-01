@@ -447,3 +447,15 @@ msgstr "Sunborn community account (phone number or email; legacy encrypted accou
 
 msgid "散爆社区密码（直接填写明文密码，兼容旧版加密 passwd）"
 msgstr "Sunborn community password (plaintext password; legacy encrypted passwd is also supported)"
+
+msgid "预设编队替换"
+msgstr "Replace preset dolls"
+
+msgid "从满编部署页开始，逐格检查并替换指定的预设人形，完成后停在部署页"
+msgstr "Start with a full squad. Check each slot and replace the specified preset dolls, then stay on the deployment screen."
+
+msgid "人形替换表"
+msgstr "Doll replacements"
+
+msgid "预设名=自有名，多组用逗号分隔。留空仅检查，候选须在我的人形当前页可见"
+msgstr "Enter preset=owned pairs separated by commas. Leave blank to inspect only. Candidates must be visible under My Dolls."
